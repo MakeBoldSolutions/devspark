@@ -8,9 +8,8 @@ concurrency:
   cancel-in-progress: true
 
 on:
+  # Pushes to main are tested once, by the Create Release workflow calling this one.
   workflow_call:
-  push:
-    branches: ["main"]
   pull_request:
 
 jobs:
@@ -18,8 +17,12 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.11", "3.12"]
+        # Both Python versions on Linux; one is enough to cover each other platform's shells.
+        include:
+          - { os: ubuntu-latest, python-version: "3.11" }
+          - { os: ubuntu-latest, python-version: "3.12" }
+          - { os: windows-latest, python-version: "3.12" }
+          - { os: macos-latest, python-version: "3.12" }
       fail-fast: false
 
     steps:
@@ -34,7 +37,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pytest PyYAML jsonschema
+          pip install pytest pytest-xdist PyYAML jsonschema
 
       # The Bash scripts need Bash 4+ (mapfile, associative arrays); macOS ships Bash 3.2.
       - name: Install Bash 4+ (macOS)
@@ -48,7 +51,7 @@ jobs:
         run: choco install zip --no-progress -y
 
       - name: Run tests
-        run: pytest tests/ -v --tb=short
+        run: pytest tests/ -v --tb=short -n auto --dist loadgroup --durations=25 --durations-min=2
 
   contract-validation:
     runs-on: ubuntu-latest

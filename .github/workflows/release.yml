@@ -2,17 +2,9 @@ name: Create Release
 
 on:
   push:
+    # Every push, because this is the only workflow that tests main. The release job itself
+    # publishes nothing when .devspark/VERSION is already tagged.
     branches: [main]
-    paths:
-      - ".knowledge/**"
-      - ".devspark/VERSION"
-      - "CHANGELOG.md"
-      - "README.md"
-      - "quickstart/**"
-      - "memory/**"
-      - "scripts/**"
-      - "templates/**"
-      - ".github/workflows/**"
   workflow_dispatch:
     inputs:
       release_version:

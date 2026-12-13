@@ -50,12 +50,16 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     Under ``--dist loadgroup`` each worker builds its own copy of a session or module
     fixture, so a fixture such as ``package_build`` would otherwise be rebuilt per worker.
     Tests that use no shared repository fixture stay ungrouped and load-balance freely.
+    Every test uses the Git-maintenance fixture, which only sets environment variables, so
+    grouping on it would pin the whole suite to one worker.
     """
     for item in items:
         info = getattr(item, "_fixtureinfo", None)
         if info is None or item.get_closest_marker("xdist_group"):
             continue
         for name in info.names_closure:
+            if name == "disable_git_auto_maintenance":
+                continue
             defs = info.name2fixturedefs.get(name)
             if not defs:
                 continue
