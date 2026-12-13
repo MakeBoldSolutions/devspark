@@ -19,8 +19,6 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.xdist_group("readiness_template")
-
 ROOT = Path(__file__).resolve().parent.parent
 PWSH = shutil.which("pwsh")
 BASH_CANDIDATES = [r"C:\Program Files\Git\bin\bash.exe", shutil.which("bash")]
