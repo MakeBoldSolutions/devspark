@@ -168,6 +168,16 @@ def commit_and_push(repo: Path, message: str, date: str = WORK_DATE) -> None:
     git(repo, "push", "-q", "origin", BRANCH)
 
 
+# A refusal changes nothing, which assert_unchanged proves after each run, so both modes share one
+# repository instead of building one each.
+REFUSING_MODES = ("Create", "Update")
+
+
+def assert_unchanged(repo: Path, head: str, mode: str) -> None:
+    assert git(repo, "status", "--porcelain") == "", f"{mode} must not modify the working tree"
+    assert git(repo, "rev-parse", "HEAD") == head, f"{mode} must not commit"
+
+
 def break_the_build(repo: Path) -> None:
     _write(repo / ARCH_PATH, layer_doc("2026-10-01", source="src/missing.py"))
     commit_and_push(repo, "cite a file that does not exist")
@@ -284,22 +294,21 @@ def test_a_build_failure_blocks_with_the_error(tmp_path: Path, shell: str) -> No
 
 
 @pytest.mark.parametrize("shell", SHELLS)
-@pytest.mark.parametrize("mode", ["Create", "Update"])
-def test_create_and_update_modes_block_identically_and_change_nothing(
-    tmp_path: Path, shell: str, mode: str
-) -> None:
+def test_create_and_update_modes_block_identically_and_change_nothing(tmp_path: Path, shell: str) -> None:
     repo = build_repo(tmp_path)
     break_the_build(repo)
+    head = git(repo, "rev-parse", "HEAD")
 
-    result = _run_shell(repo, shell, mode)
-    assert result["error"] is True
-    assert result["message"] == "CREATE PR BLOCKED — KNOWLEDGE CANNOT BE BUILT"
-    assert "Committed HEAD: " + git(repo, "rev-parse", "HEAD") in result["details"]
-    assert "does not exist" in result["details"]
-    assert "Rerun /devspark-create-pr" in result["details"]
-    assert [b["kind"] for b in result["blockers"]] == ["build-error"]
-    assert git(repo, "status", "--porcelain") == "", "Create PR must not modify the working tree"
-    assert git(repo, "rev-parse", "HEAD") == result["checked_head"], "Create PR must not commit"
+    for mode in REFUSING_MODES:
+        result = _run_shell(repo, shell, mode)
+        assert result["error"] is True, mode
+        assert result["message"] == "CREATE PR BLOCKED — KNOWLEDGE CANNOT BE BUILT", mode
+        assert "Committed HEAD: " + head in result["details"], mode
+        assert "does not exist" in result["details"], mode
+        assert "Rerun /devspark-create-pr" in result["details"], mode
+        assert [b["kind"] for b in result["blockers"]] == ["build-error"], mode
+        assert_unchanged(repo, head, mode)
+        assert result["checked_head"] == head, mode
 
 
 @pytest.mark.skipif(not PWSH or not BASH, reason="both shells required")
@@ -369,27 +378,26 @@ def test_preflight_reports_the_lifecycle_check_for_finished_work(tmp_path: Path,
 
 
 @pytest.mark.parametrize("shell", SHELLS)
-@pytest.mark.parametrize("mode", ["Create", "Update"])
-def test_an_unresolved_obligation_refuses_creation_and_names_its_authority(
-    tmp_path: Path, shell: str, mode: str
-) -> None:
+def test_an_unresolved_obligation_refuses_creation_and_names_its_authority(tmp_path: Path, shell: str) -> None:
     repo = build_repo(tmp_path)
     start_work_branch(repo, obligations=OBLIGATION)
+    head = git(repo, "rev-parse", "HEAD")
 
     check = lifecycle(repo, shell)
     assert check["status"] == "fail"
     assert [f["code"] for f in check["failures"]] == ["required-obligation-unresolved"]
 
-    result = _run_shell(repo, shell, mode)
-    assert result["error"] is True
-    assert result["message"] == "CREATE PR BLOCKED — REQUIRED OBLIGATION UNRESOLVED"
-    assert "Committed HEAD: " + git(repo, "rev-parse", "HEAD") in result["details"]
-    assert "authority: Privacy Office" in result["details"]
-    assert "no flag or acknowledgement bypasses it" in result["details"]
-    assert result["obligations"] == [
-        {"obligation": "Privacy review of the export", "authority": "Privacy Office", "missing": "satisfying evidence"}
-    ]
-    assert git(repo, "status", "--porcelain") == "", "Create PR must not modify the working tree"
+    for mode in REFUSING_MODES:
+        result = _run_shell(repo, shell, mode)
+        assert result["error"] is True, mode
+        assert result["message"] == "CREATE PR BLOCKED — REQUIRED OBLIGATION UNRESOLVED", mode
+        assert "Committed HEAD: " + head in result["details"], mode
+        assert "authority: Privacy Office" in result["details"], mode
+        assert "no flag or acknowledgement bypasses it" in result["details"], mode
+        assert result["obligations"] == [
+            {"obligation": "Privacy review of the export", "authority": "Privacy Office", "missing": "satisfying evidence"}
+        ], mode
+        assert_unchanged(repo, head, mode)
 
 
 @pytest.mark.parametrize("shell", SHELLS)
@@ -491,29 +499,28 @@ def break_the_lifecycle_check(repo: Path, cause: str) -> dict[str, str] | None:
 
 @pytest.mark.parametrize("shell", SHELLS)
 @pytest.mark.parametrize("cause", ["judge-missing", "python-unavailable", "invalid-output"])
-@pytest.mark.parametrize("mode", ["Create", "Update"])
-def test_an_unevaluated_obligation_refuses_creation_and_says_why(
-    tmp_path: Path, shell: str, cause: str, mode: str
-) -> None:
+def test_an_unevaluated_obligation_refuses_creation_and_says_why(tmp_path: Path, shell: str, cause: str) -> None:
     repo = build_repo(tmp_path)
     start_work_branch(repo, obligations=OBLIGATION)
     env = break_the_lifecycle_check(repo, cause)
+    head = git(repo, "rev-parse", "HEAD")
 
     preflight = _run_shell(repo, shell, "Preflight", env)["lifecycle"]
     assert preflight == {
         "status": "unavailable", "reason": cause, "obligations_declared": True, "failures": [], "pending_later_phase": [],
     }
 
-    result, code = _invoke(repo, shell, mode, env)
-    assert code == 1
-    assert result["error"] is True
-    assert result["message"] == "CREATE PR BLOCKED — LIFECYCLE CHECK UNAVAILABLE"
-    assert result["reason"] == cause
-    assert "Committed HEAD: " + git(repo, "rev-parse", "HEAD") in result["details"]
-    assert "not an obligation that passed" in result["details"]
-    assert "Rerun /devspark-create-pr" in result["details"]
-    assert "organizational policy authorizes a different approval path" in result["details"]
-    assert git(repo, "status", "--porcelain") == "", "Create PR must not modify the working tree"
+    for mode in REFUSING_MODES:
+        result, code = _invoke(repo, shell, mode, env)
+        assert code == 1, mode
+        assert result["error"] is True, mode
+        assert result["message"] == "CREATE PR BLOCKED — LIFECYCLE CHECK UNAVAILABLE", mode
+        assert result["reason"] == cause, mode
+        assert "Committed HEAD: " + head in result["details"], mode
+        assert "not an obligation that passed" in result["details"], mode
+        assert "Rerun /devspark-create-pr" in result["details"], mode
+        assert "organizational policy authorizes a different approval path" in result["details"], mode
+        assert_unchanged(repo, head, mode)
 
 
 @pytest.mark.parametrize("shell", SHELLS)
@@ -535,7 +542,8 @@ def commit_and_push_branch(repo: Path, branch: str, message: str) -> None:
 
 _PR_VIEW = '{"number":7,"url":"https://example.invalid/pr/7","title":"t","state":"OPEN","isDraft":false}'
 _GH_POSIX = f"""case "$1 $2" in
-  "auth status"|"pr edit") exit 0 ;;
+  "auth status") echo "Logged in to github.com"; exit 0 ;;
+  "pr edit") exit 0 ;;
   "repo view") echo main ;;
   "pr list") if [ -n "$GH_STUB_PR" ]; then echo '[{_PR_VIEW}]'; else echo '[]'; fi ;;
   "pr create") echo https://example.invalid/pr/7 ;;
@@ -543,7 +551,7 @@ _GH_POSIX = f"""case "$1 $2" in
   *) exit 1 ;;
 esac
 """
-_GH_WINDOWS = f"""if "%1 %2"=="auth status" exit /b 0
+_GH_WINDOWS = f"""if "%1 %2"=="auth status" (echo Logged in to github.com& exit /b 0)
 if "%1 %2"=="pr edit" exit /b 0
 if "%1 %2"=="repo view" (echo main& exit /b 0)
 if "%1 %2"=="pr create" (echo https://example.invalid/pr/7& exit /b 0)

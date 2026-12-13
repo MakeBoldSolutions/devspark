@@ -2,9 +2,22 @@
 # DevSpark - (c) 2026 Make Bold Solutions. Source: https://dev.makeboldspark.com
 # Common functions and variables for all scripts
 
+# A script that has already resolved the root calls remember_repo_root, so later lookups from the
+# same directory do not start Git again (slow on Windows).
+KNOWN_REPO_ROOT=""
+KNOWN_REPO_ROOT_PWD=""
+remember_repo_root() {
+    KNOWN_REPO_ROOT="$1"
+    KNOWN_REPO_ROOT_PWD="$PWD"
+}
+
 # Get repository root, with fallback for non-git repositories
 get_repo_root() {
     local top
+    if [[ -n "$KNOWN_REPO_ROOT" && "$KNOWN_REPO_ROOT_PWD" == "$PWD" ]]; then
+        printf '%s\n' "$KNOWN_REPO_ROOT"
+        return
+    fi
     if top="$(git rev-parse --show-toplevel 2>/dev/null)"; then
         printf '%s\n' "$top"
     else
@@ -153,8 +166,9 @@ get_current_branch() {
     fi
 
     # Then check git if available
-    if git rev-parse --abbrev-ref HEAD >/dev/null 2>&1; then
-        git rev-parse --abbrev-ref HEAD
+    local current
+    if current=$(git rev-parse --abbrev-ref HEAD 2>/dev/null); then
+        printf '%s\n' "$current"
         return
     fi
 

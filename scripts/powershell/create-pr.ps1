@@ -35,10 +35,9 @@ function Get-JsonError {
 function Get-DefaultBaseBranch {
     if ($DevSparkPlatform.Name -eq 'github' -and (Get-Command gh -ErrorAction SilentlyContinue)) {
         try {
-            if (& $DevSparkPlatform.AuthCheck) {
-                $branch = gh repo view --json defaultBranchRef --jq '.defaultBranchRef.name' 2>$null
-                if ($branch) { return $branch }
-            }
+            # Signed out, this prints nothing and the local lookup below answers instead.
+            $branch = gh repo view --json defaultBranchRef --jq '.defaultBranchRef.name' 2>$null
+            if ($branch) { return $branch }
         } catch { }
     }
     try {
@@ -240,12 +239,18 @@ function Get-GateArtifacts {
 
 # The engine needs PyYAML and Python 3.11+, so an interpreter that cannot run it is "unavailable",
 # never a reason to report the Knowledge as broken.
+$script:KnowledgePython = $null
+
 function Resolve-KnowledgePython {
+    if ($script:KnowledgePython) { return $script:KnowledgePython }
     foreach ($name in @('python3', 'python')) {
         $command = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         if (-not $command) { continue }
         & $command.Source -c 'import sys, yaml; sys.exit(0 if sys.version_info >= (3, 11) else 1)' 2>$null | Out-Null
-        if ($LASTEXITCODE -eq 0) { return $command.Source }
+        if ($LASTEXITCODE -eq 0) {
+            $script:KnowledgePython = $command.Source
+            return $command.Source
+        }
     }
     return $null
 }

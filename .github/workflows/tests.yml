@@ -21,7 +21,9 @@ jobs:
         include:
           - { os: ubuntu-latest, python-version: "3.11" }
           - { os: ubuntu-latest, python-version: "3.12" }
-          - { os: windows-latest, python-version: "3.12" }
+          # Windows starts processes slowly, so its run is split across two machines.
+          - { os: windows-latest, python-version: "3.12", shard: "1/2" }
+          - { os: windows-latest, python-version: "3.12", shard: "2/2" }
           - { os: macos-latest, python-version: "3.12" }
       fail-fast: false
 
@@ -51,6 +53,8 @@ jobs:
         run: choco install zip --no-progress -y
 
       - name: Run tests
+        env:
+          TEST_SHARD: ${{ matrix.shard }}
         run: pytest tests/ -v --tb=short -n auto --dist loadgroup --durations=25 --durations-min=2
 
   contract-validation:

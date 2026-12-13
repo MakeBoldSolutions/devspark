@@ -3,10 +3,16 @@
 #requires -Version 7.0
 # Common PowerShell functions analogous to common.sh
 
+# Starting Git is slow on Windows, so the root is looked up once per location.
+$script:RepoRootCache = @{}
+
 function Get-RepoRoot {
+    $location = (Get-Location).Path
+    if ($script:RepoRootCache[$location]) { return $script:RepoRootCache[$location] }
     try {
         $result = git rev-parse --show-toplevel 2>$null
         if ($LASTEXITCODE -eq 0) {
+            $script:RepoRootCache[$location] = $result
             return $result
         }
     } catch {

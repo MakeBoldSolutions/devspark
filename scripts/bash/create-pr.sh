@@ -89,7 +89,8 @@ json_error() {
 
 get_default_base_branch() {
     local branch=""
-    if [[ "$DEVSPARK_PLATFORM_NAME" == "github" ]] && command -v gh >/dev/null 2>&1 && check_platform_auth; then
+    if [[ "$DEVSPARK_PLATFORM_NAME" == "github" ]] && command -v gh >/dev/null 2>&1; then
+        # Signed out, this prints nothing and the local lookup below answers instead.
         branch=$(gh repo view --json defaultBranchRef --jq '.defaultBranchRef.name' 2>/dev/null || true)
     fi
     if [[ -z "$branch" ]]; then
@@ -301,12 +302,14 @@ collect_gate_acknowledgements_json() {
 }
 
 # The engine needs PyYAML and Python 3.11+, so an interpreter that cannot run it is "unavailable",
-# never a reason to report the Knowledge as broken.
+# never a reason to report the Knowledge as broken. Sets KNOWLEDGE_PYTHON once for both checks below;
+# call it directly, because a command substitution would lose the answer.
+KNOWLEDGE_PYTHON=""
 resolve_knowledge_python() {
     local name
     for name in python3 python; do
         if command -v "$name" >/dev/null 2>&1 && "$name" -c 'import sys, yaml; sys.exit(0 if sys.version_info >= (3, 11) else 1)' >/dev/null 2>&1; then
-            printf '%s\n' "$name"
+            KNOWLEDGE_PYTHON="$name"
             return 0
         fi
     done
@@ -335,7 +338,8 @@ collect_knowledge_json() {
         knowledge_result_json not-applicable "no .knowledge content is tracked at HEAD" "$head" '[]' ""
         return 0
     fi
-    if ! python=$(resolve_knowledge_python); then
+    python="$KNOWLEDGE_PYTHON"
+    if [[ -z "$python" ]]; then
         knowledge_result_json unknown "no usable Python interpreter (python3 or python with PyYAML, 3.11+) found" "$head" '[]' ""
         return 0
     fi
@@ -411,7 +415,8 @@ collect_lifecycle_json() {
         lifecycle_unavailable_json "$feature_dir" "judge-missing"
         return 0
     fi
-    if ! python=$(resolve_knowledge_python); then
+    python="$KNOWLEDGE_PYTHON"
+    if [[ -z "$python" ]]; then
         lifecycle_unavailable_json "$feature_dir" "python-unavailable"
         return 0
     fi
@@ -483,6 +488,7 @@ collect_preflight() {
     local existing_pr=false existing_pr_number="" existing_pr_url="" existing_pr_title="" existing_pr_state="" existing_pr_draft=false
 
     repo_root=$(get_repo_root)
+    remember_repo_root "$repo_root"
     current_branch=$(get_current_branch)
     target_branch="${BASE_BRANCH:-$(get_default_base_branch)}"
     local_head=$(git rev-parse HEAD 2>/dev/null || echo "")
@@ -594,6 +600,7 @@ collect_preflight() {
         jq -R 'split("") | if length >= 4 then {hash: .[0], subject: .[1], author: .[2], date: .[3]} else empty end' | \
         jq -s '.' 2>/dev/null || printf '[]\n')
 
+    resolve_knowledge_python || true
     knowledge_json=$(collect_knowledge_json "$repo_root" "$local_head")
     lifecycle_json=$(collect_lifecycle_json "$feature_dir")
 

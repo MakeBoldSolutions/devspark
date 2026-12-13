@@ -17,6 +17,7 @@ for arg in "$@"; do
 done
 
 REPO_ROOT=$(get_repo_root)
+remember_repo_root "$REPO_ROOT"
 CURRENT_BRANCH=$(get_current_branch)
 ASSISTANT_NAME=$(get_assistant_name)
 GIT_USER=$(get_git_user)
