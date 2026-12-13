@@ -43,19 +43,16 @@ function Get-DevSparkVersion {
 
     $version = 'unknown'
     $stamp = Join-Path $RepoRoot '.devspark/VERSION'
-    $legacy = Join-Path $RepoRoot '.documentation/DEVSPARK_VERSION'
 
-    foreach ($candidate in @($stamp, $legacy)) {
-        if (-not (Test-Path $candidate)) { continue }
-        foreach ($line in (Get-Content $candidate -ErrorAction SilentlyContinue)) {
+    if (Test-Path $stamp -PathType Leaf) {
+        foreach ($line in (Get-Content $stamp -ErrorAction SilentlyContinue)) {
             if ($line -match '^\s*version:\s*(\S+)') { $version = $Matches[1]; break }
         }
         if ($version -eq 'unknown') {
-            # Legacy stamps may hold a bare semver with no key.
-            $bare = (Get-Content $candidate -Raw -ErrorAction SilentlyContinue)
+            # The canonical stamp also accepts a bare semver with no key.
+            $bare = (Get-Content $stamp -Raw -ErrorAction SilentlyContinue)
             if ($bare -and $bare.Trim() -match '^v?\d+\.\d+\.\d+') { $version = $bare.Trim() }
         }
-        if ($version -ne 'unknown') { break }
     }
 
     $result = [ordered]@{ VERSION = $version }
@@ -81,12 +78,7 @@ function Get-DefaultDocTaxon {
     )
 
     $normalizedPath = $RelativePath -replace '\\', '/'
-    $deprecatedPattern = 'pydantic_agent|AGENT_REGISTRY|REPO_MODE_AGENTS|data_field|function_name|display_card_id'
-
-    if (
-        $normalizedPath -match '^docs/' -or
-        ($normalizedPath -match '^\.documentation/' -and $Content -match $deprecatedPattern)
-    ) {
+    if ($normalizedPath -match '^docs/') {
         return 'STALE_REFERENCE'
     }
 
@@ -107,7 +99,6 @@ function Get-DefaultDocTaxon {
         '^\.knowledge/reference/' { return 'REFERENCE_DATA' }
         '^\.devspark\.work/(templates|commands)/' { return 'ENGINEERING_PATTERN' }
         '^\.devspark\.work/scripts/' { return 'OPERATIONS_RUNBOOK' }
-        '^\.documentation/' { return 'AUTHORITATIVE_REFERENCE' }
         default { return 'AUTHORITATIVE_REFERENCE' }
     }
 }
@@ -1114,7 +1105,7 @@ function Get-FeaturePathsAppAware {
     $currentBranch = Get-CurrentBranch
     $hasGit = Test-HasGit
 
-    $docRoot = if ($Scope -and $Scope.DocRoot) { $Scope.DocRoot } else { Join-Path $repoRoot '.documentation' }
+    $docRoot = if ($Scope -and $Scope.DocRoot) { $Scope.DocRoot } else { Join-Path $repoRoot '.devspark.work' }
     $specsDir = Join-Path $docRoot 'specs'
     $featureDir = Join-Path $specsDir $currentBranch
 

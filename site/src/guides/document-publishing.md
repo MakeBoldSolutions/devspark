@@ -79,6 +79,6 @@ Inspect the generated landing page, section pages, search, assets, and canonical
 ## Keep the publishing boundary explicit
 
 Publish only the selected, approved corpus. DevSpark does not copy the whole repository or expose
-`.knowledge/`, `.documentation/`, `.devspark.work/`, `.devspark/`, or `.archive/` as website input.
+`.knowledge/`, `.devspark.work/`, `.devspark/`, or `.archive/` as website input.
 Drafts and internal files remain excluded unless their owner explicitly includes them. Preserve
 source attribution and review status, and keep unapproved material outside the generated artifact.

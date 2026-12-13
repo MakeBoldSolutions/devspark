@@ -9,6 +9,22 @@ All notable changes to DevSpark are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [9.10.1] - 2026-12-13
+
+### Fixed
+
+- Installed-version lookup uses only `.devspark/VERSION` in both shells. A missing stamp reports
+  an unknown version; the framework no longer consults retired directory layouts.
+- App-aware planning defaults to `.devspark.work/` while preserving an explicitly configured scope.
+- Upgrade, audit, publishing and governance guidance use the current roots. Repo-story help now
+  matches its `.knowledge/guides/repo-story/history.json` output default. Test fixtures use current
+  knowledge and work roots, and historical notes describe retired paths by role.
+
+### Upgrade Notes
+
+- Run your agent's quickstart in Update Mode. If `.devspark/VERSION` is absent, the installed
+  version remains unknown until the quickstart writes the canonical stamp.
+
 ## [9.10.0] - 2026-12-13
 
 ### Added
@@ -63,7 +79,7 @@ changes; this release documents them and aligns the release metadata.
 ### Changed
 
 - **Quickfix and merge-from-main refuse release and hotfix lines.** A quickfix is for a future standard release and a whole release branch is never merged back to `main`; deployed fixes go through `/devspark-release-hotfix` and single changes through `/devspark-cherry-pick`.
-- **Quickstarts ignore personal overrides at the current path.** Step 11 appends `.devspark.work/*/commands/` instead of the legacy `.documentation/*/commands/`.
+- **Quickstarts ignore personal overrides at the current path.** Step 11 appends `.devspark.work/*/commands/` instead of the retired personal-override location.
 
 ### Fixed
 
@@ -1053,13 +1069,12 @@ until it is rebuilt. `explain` regenerates it automatically.
   auto-migrated. `site/src/guides/v3-to-v5-migration.md` (the dedicated historical migration guide)
   is removed along with its nav entry and cross-links. `/devspark.migrate-knowledge-entities`
   (opt-in flat-docs → entity-ontology migration) is unaffected — a separate concern.
-- **`.documentation/` is fully retired as a canonical root.** The four roots are now `.devspark/`,
+- **The retired user-guidance root is no longer canonical.** The four roots are now `.devspark/`,
   `.devspark.work/`, `.knowledge/` (including `.knowledge/guides/` for published user-facing
-  guidance, previously `.documentation/`'s job), and `.archive/`. Every live script, quickstart
+  guidance), and `.archive/`. Every live script, quickstart
   step, command template, and site page that still created, preserved, or reconciled into
-  `.documentation/` is updated; `.knowledge/index.json`'s `roots` list reflects the change.
-  Quickstart Step 11.7 is simplified from a full `.documentation/` reconciliation workflow down to
-  a lightweight `.knowledge/index.json` health check, since nothing writes there anymore.
+  the retired guidance root is updated; `.knowledge/index.json`'s `roots` list reflects the change.
+  Quickstart Step 11.7 now checks `.knowledge/index.json` health directly.
 - Stale references to the already-removed `devspark_cli` package and the `.devspark.work/runs/`
   telemetry work-product (tied to that same removed CLI) scrubbed from `AGENTS.md`,
   `copilot-instructions.md`, the constitution, and `.markdownlint-cli2.jsonc`.
@@ -1074,7 +1089,7 @@ until it is rebuilt. `explain` regenerates it automatically.
   directly to `.archive/{YYYY-MM-DD}/release/` and is never staged under `.devspark.work/releases/`.
 - `scripts/release-context.py` gained `STRAY_RELEASE_ARTIFACTS` detection (a committed
   `release-context-*.json`/`release-history-*.json` left over from an interrupted prior run) and
-  dropped the legacy `.documentation/` scan root and `DOCUMENTATION_ROOT`/`DOCUMENTATION_CHANGED`
+  dropped the retired user-guidance scan root and `DOCUMENTATION_ROOT`/`DOCUMENTATION_CHANGED`
   fields.
 - `scripts/build_knowledge_index.py` now collects every stale `last_verified` finding across a run
   and reports them together, instead of raising on the first one found.
@@ -1176,12 +1191,12 @@ until it is rebuilt. `explain` regenerates it automatically.
   v3 → v5 journey (four-root migration, entity-ontology adoption, and the v5.0.0 CLI removal /
   archive-instead-of-delete changes), with a new "Initializing `.knowledge/entities/` and
   `.knowledge/ontology/`" section covering both moving existing flat `.knowledge/` docs and
-  discovering new entity candidates from `.documentation/` and code.
+  discovering new entity candidates from authored user guidance and code.
 - **Step 11.7 (Initialize and Reconcile `.knowledge/`) added to all 6 quickstart guides.** Runs on
   every quickstart execution regardless of mode (Fresh Install, Update, Repair, Migration, Already
   Current) — never gated behind the mode banner. Checks whether `.knowledge/entities/` and
   `.knowledge/ontology/coverage.json` are present and current; if not, inventories every file under
-  `.documentation/` and classifies each into exactly one bucket: archive (`.archive/{YYYY-MM-DD}/`,
+  the former user-guidance directory and classifies each into exactly one bucket: archive (`.archive/{YYYY-MM-DD}/`,
   never deleted), in-process work product (`.devspark.work/<subfolder>/`, per
   `.knowledge/taxonomy-registry.json`), or current knowledge (`.knowledge/`, flat or entity-ontology
   per `.knowledge/tooling/content-lifecycle.md`). Requires explicit confirmation before moving
@@ -1308,7 +1323,7 @@ until it is rebuilt. `explain` regenerates it automatically.
   the durable Git delta instead of spec adherence.
 - **Four-root ownership boundary.** `.devspark/` is replaceable framework content;
   `.devspark.work/` owns temporary plans, runtime state, configuration, registries, and overrides;
-  `.knowledge/` owns current authoritative truth; `.documentation/` owns published user guidance.
+  `.knowledge/` owns current authoritative truth; the user-guidance root owns published guidance.
   Personal overrides resolve from `.devspark.work/{git-user}/commands/`, and the split multi-app
   registry resolves from `.devspark.work/devspark.registry.json` across Python, Bash, and PowerShell.
 - **Packaging, quickstarts, and static publishing** now enforce and document the same
@@ -1382,7 +1397,7 @@ until it is rebuilt. `explain` regenerates it automatically.
 - **Lifecycle-parity contract test**
   (`tests/test_lifecycle_parity_contract.py`) regression-proofing symmetric
   quickfix / quick-spec / full-spec support across the command surface.
-- **Split multi-app registry file (opt-in).** `.documentation/devspark.registry.json`
+- **Split multi-app registry file (opt-in).** A repository-owned `devspark.registry.json`
   is now the new, preferred home for the multi-app registry
   (`version`/`mode`/`profiles`/`apps`), separate from `devspark.json` (repo
   facts/platform/policy). Detection/read order checks the new split file
@@ -1407,7 +1422,7 @@ until it is rebuilt. `explain` regenerates it automatically.
   output.
 - **`/devspark.upgrade` reports a missing `devspark.user.json` gitignore
   exclusion.** Detect-and-report only, consistent with the Ownership
-  Boundary — install/upgrade never writes to `.documentation/.gitignore`
+  Boundary — install/upgrade never writes repository-owned ignore rules
   itself.
 - **`add_application()` gained a concurrency guard.** Re-checks the registry
   file's bytes immediately before writing and refuses to overwrite a
@@ -1468,14 +1483,14 @@ until it is rebuilt. `explain` regenerates it automatically.
 - **Upgrade-path override health checks.** `/devspark.upgrade` (and the
   prompt-first Update Mode) now report three staleness signals so teams can keep
   overrides accurate as stock evolves — all advisory and non-destructive,
-  never touching `.documentation/`:
+  never touching repository-owned guidance:
   - **Orphaned overrides** — command overrides (`.devspark.work/commands/`,
-    `.documentation/{git-user}/commands/`) and script overrides (both
+    personal command overrides) and script overrides (both
     `bash/*.sh` and `powershell/*.ps1`) whose matching stock default no longer
     exists under `.devspark/`.
   - **Stale-fork rot markers** — overrides whose content still contains
     pre-DevSpark / legacy markers (`SPECIFY_FEATURE`, `.specify/` paths,
-    pre-separation `.documentation/defaults/commands` paths), a reliable
+    pre-separation stock prompt paths), a reliable
     staleness signal a raw line diff cannot detect.
   - **Missing / stale agent shims** — stock commands added upstream with no
     agent shim yet, and shims left behind for removed/renamed commands.
@@ -1609,10 +1624,10 @@ until it is rebuilt. `explain` regenerates it automatically.
 - **Dogfood version stamp** (`.devspark/VERSION`) updated from the stale
   `2.3.0` (below the v3.0.0 publish floor) to the current release version; now test-enforced.
 - **Public site repositioned around outcomes and evidence instead of objections.** Reworked
-  `.documentation/index.md` (homepage) to lead with an outcome-oriented hero, a one-task
+  the documentation homepage to lead with an outcome-oriented hero, a one-task
   evaluation path, and a "what it does/does not replace" section, moving the objection/rebuttal
   table and closed-loop framing into a renamed "Architecture and Controls" page
-  (`.documentation/enterprise.md`) with precise, qualified claims (core prompt-first workflow
+  (the enterprise guide) with precise, qualified claims (core prompt-first workflow
   vs. optional CLI/harness, current public-access status, no unverified security-approval
   claims). Added new pages: `evaluate-one-task.md`, `how-it-works.md`,
   `advanced-capabilities.md`, and `evidence.md` ("Operational Experience"). Updated
@@ -1620,9 +1635,9 @@ until it is rebuilt. `explain` regenerates it automatically.
 - **Operational Experience backed by real git-history data.** Replaced placeholder usage
   claims with numbers pulled directly from two adopter repositories'
   git history (specs, quickfixes, decisions, PR review reports, releases, deployment
-  cadence), recorded with method/definition/limitations in
-  `.documentation/data/` evidence files,
-  and summarized on `.documentation/evidence.md`. `docfx.json` now publishes `data/**` as a
+  cadence), recorded with method/definition/limitations in evidence files under
+  the documentation site's `data/` directory,
+  and summarized on the documentation site's `evidence.md` page. `docfx.json` now publishes `data/**` as a
   site resource so those files are linkable from the built site.
 
 ### Removed
@@ -1668,8 +1683,8 @@ until it is rebuilt. `explain` regenerates it automatically.
   read-it-yourself terminal path (PowerShell + Bash) that prints the guide, manifest install
   list, and raw command-prompt contents, plus a read-only "Preview Prompt Mode" dry-run
   contract for the agent (no writes/deletes until the user explicitly says `proceed`).
-- Trust-but-verify messaging added to `quickstart/README.md`, `.documentation/quickstart.md`,
-  `.documentation/index.md`, and `.documentation/faq.md`.
+- Trust-but-verify messaging added to `quickstart/README.md`, the documentation site's `quickstart.md`,
+  the documentation homepage, and the documentation site's `faq.md`.
 - **Quickstart step-numbering parity.** Added the missing "Step 2b: Announce Mode and Preview
   Plan" section to the claudecode, cursor, antigravity, codex, and generic quickstart guides
   (previously copilot-only), and renumbered the codex/generic tail steps so all 6 guides now
@@ -1691,9 +1706,9 @@ until it is rebuilt. `explain` regenerates it automatically.
 
 ### Fixed
 
-- Broken link in `.documentation/architecture/review-stage-divergence.md` to a stale archived
+- Broken link in the documentation site's `architecture/review-stage-divergence.md` to a stale archived
   spec.
-- Orphaned `dogfooding.md` added to `.documentation/toc.yml` navigation.
+- Orphaned `dogfooding.md` added to the documentation site's `toc.yml` navigation.
 - Agent count in `faq.md` corrected (17+ → 18+) to match the registry.
 - Fixed the closed-loop Mermaid diagram on the site home page (subgraph title text was
   overlapping the first node); added per-node icons and theme-matching styling.
@@ -1725,16 +1740,16 @@ until it is rebuilt. `explain` regenerates it automatically.
 - **Upgrade/init/install now points to the canonical quickstart guide.** Every
   "upgrade later"/maintenance pointer across the six quickstart guides,
   `templates/commands/upgrade.md`, `README.md`, `quickstart/README.md`,
-  `.documentation/upgrade.md`, `.documentation/implementation-lifecycle.md`, and
+  the documentation site's `upgrade.md`, the documentation site's `implementation-lifecycle.md`, and
   `templates/commands/site-audit.md` now directs agents to the manifest-driven
   quickstart (Update Mode) instead of the standalone `raw/templates/commands/upgrade.md`
   prompt — a single canonical entrypoint that refreshes `.devspark/` and preserves
-  `.documentation/`.
+  the retired user-guidance root.
 
 ### Fixed
 
 - **Update-source lockdown.** Neutralized the leftover public-DevSpark community
-  extensions catalog (`.documentation/extensions/`) that pointed `download_url`/repository
+  extensions catalog (the documentation site's `extensions/` directory) that pointed `download_url`/repository
   links at a public GitHub repo; the catalog is now Make-Bold-only with an explicit
   `source_policy`. Once installed, all DevSpark content and updates resolve
   exclusively to `https://dev.makeboldspark.com`.

@@ -54,7 +54,7 @@ Generates a history.json file with full-repository historical context:
 - file change hotspots
 
 Options:
-	--output <path>           Output JSON path (default: .documentation/repo-story/history.json)
+	--output <path>           Output JSON path (default: .knowledge/guides/repo-story/history.json)
 	--months <n>              Audit window in months from now (default: 12)
 	--scope <name>            full | velocity | quality | business | team
 	--compare-baseline YYYY-MM Optional baseline month override

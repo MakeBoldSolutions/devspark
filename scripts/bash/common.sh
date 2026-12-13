@@ -36,21 +36,19 @@ resolve_knowledge_engine() {
 get_devspark_version() {
     local repo_root="${1:-$(get_repo_root)}"
     local version="unknown"
-    local candidate
+    local stamp="$repo_root/.devspark/VERSION"
 
-    for candidate in "$repo_root/.devspark/VERSION" "$repo_root/.documentation/DEVSPARK_VERSION"; do
-        [[ -f "$candidate" ]] || continue
-        version="$(sed -n 's/^[[:space:]]*version:[[:space:]]*\([^[:space:]]\{1,\}\).*/\1/p' "$candidate" | head -n 1)"
+    if [[ -f "$stamp" ]]; then
+        version="$(sed -n 's/^[[:space:]]*version:[[:space:]]*\([^[:space:]]\{1,\}\).*/\1/p' "$stamp" | head -n 1)"
         if [[ -z "$version" ]]; then
-            # Legacy stamps may hold a bare semver with no key.
+            # The canonical stamp also accepts a bare semver with no key.
             local bare
-            bare="$(head -n 1 "$candidate" | tr -d '[:space:]')"
+            bare="$(head -n 1 "$stamp" | tr -d '[:space:]')"
             if [[ "$bare" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+ ]]; then
                 version="$bare"
             fi
         fi
-        [[ -n "$version" ]] && break
-    done
+    fi
 
     echo "${version:-unknown}"
 }
@@ -62,12 +60,9 @@ get_devspark_revision() {
 
 get_default_doc_taxon() {
     local relative_path="$1"
-    local content="${2:-}"
     local normalized_path="${relative_path//\\//}"
-    local deprecated_pattern='pydantic_agent|AGENT_REGISTRY|REPO_MODE_AGENTS|data_field|function_name|display_card_id'
 
-    if [[ "$normalized_path" =~ ^docs/ ]] ||
-        { [[ "$normalized_path" =~ ^\.documentation/ ]] && [[ "$content" =~ $deprecated_pattern ]]; }; then
+    if [[ "$normalized_path" =~ ^docs/ ]]; then
         echo 'STALE_REFERENCE'
         return
     fi
@@ -88,7 +83,6 @@ get_default_doc_taxon() {
         .devspark.work/improvement-loop/*) echo 'RESEARCH_OR_CONTEXT' ;;
         .devspark.work/templates/*|.devspark.work/commands/*) echo 'ENGINEERING_PATTERN' ;;
         .devspark.work/scripts/*) echo 'OPERATIONS_RUNBOOK' ;;
-        .documentation/*) echo 'AUTHORITATIVE_REFERENCE' ;;
         *) echo 'AUTHORITATIVE_REFERENCE' ;;
     esac
 }
@@ -1067,7 +1061,7 @@ get_feature_paths_app_aware() {
     fi
 
     # Determine doc root based on app context
-    local doc_root="$repo_root/.documentation"
+    local doc_root="$repo_root/.devspark.work"
     if [[ -n "$DEVSPARK_DOC_ROOT" ]]; then
         doc_root="$DEVSPARK_DOC_ROOT"
     fi
@@ -1078,7 +1072,7 @@ get_feature_paths_app_aware() {
     if [[ -d "$specs_dir" ]]; then
         feature_dir=$(find_feature_dir_by_prefix "$(dirname "$doc_root")" "$current_branch" 2>/dev/null || echo "$specs_dir/$current_branch")
         # Re-base if we're in app scope
-        if [[ "$doc_root" != "$repo_root/.documentation" ]]; then
+        if [[ "$doc_root" != "$repo_root/.devspark.work" ]]; then
             feature_dir="$specs_dir/$current_branch"
         fi
     else
