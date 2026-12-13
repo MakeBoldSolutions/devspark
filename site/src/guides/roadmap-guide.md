@@ -371,6 +371,8 @@ pwsh .devspark/scripts/powershell/roadmap-check.ps1 repair -Apply
 
 The PowerShell scripts need PowerShell 7 (`pwsh`), and both versions need Python. Add `--root <path>` (`-Root <path>`) for a roadmap elsewhere, and `--json` (`-Json`) for machine-readable output. The exit code is `0` when there are no errors, `1` when there is at least one error, and `2` for a usage error. Warnings never fail the check.
 
+`locate` accepts an id or a file path. A path must name a file in the selected roadmap: if it does not, the command reports it as not found instead of returning another item with the same id. For a file in a different roadmap, add that roadmap's `--root`.
+
 Sample output for a completed item that has not yet been staged:
 
 ```text
@@ -399,6 +401,7 @@ And the repair plan for it:
 | `missing-field`, `malformed-metadata`, `invalid-status` | error | Fix the YAML metadata. `id`, `title`, and `status` are required; `blockers` must be a list of non-empty descriptions. |
 | `missing-dependency`, `dependency-cycle` | error | A `depends_on` id does not exist, or items depend on each other in a loop. |
 | `orphaned-supporting-file` | error | A `supporting_files` entry names an item that does not exist. |
+| `reused-archived-id` | error | The id already belongs to a different archived item in Delivered. Ids are permanent; give the live item the suggested next id. |
 | `conflicting-archived-status` | error | Delivered records the same id as both complete and dropped. Keep the correct one. |
 | `unsafe-path` | error | A symbolic link, or a path outside the roadmap root. It is never read or written. |
 | `complete-without-delivery` | warning | Add the branch, commit, or pull request that delivered it. |

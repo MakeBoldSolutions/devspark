@@ -117,7 +117,8 @@ This applies **only when the developer explicitly names a Prospective Spec** fro
 matching PS, and never mention roadmaps.
 
 Run `roadmap-check.sh locate <id> --json` (or `roadmap-check.ps1 locate <id> -Json`), adding
-`--root <path>` when the developer gave a roadmap location. Use the team script override under `.devspark.work/scripts/bash/roadmap-check.sh`
+`--root <path>` when the developer gave a roadmap location. When they gave a PS path, pass it unchanged
+in place of the id. Use the team script override under `.devspark.work/scripts/bash/roadmap-check.sh`
 (or `powershell/roadmap-check.ps1`) when present; otherwise use `.devspark/scripts/` in installed
 repos or `scripts/` in the DevSpark source repo. Read the PS at `ITEM.path` (relative to `ROADMAP_ROOT`) as intake
 context: its outcome, current reality, scope and standalone boundary, future-health expectations,

@@ -599,6 +599,23 @@ def test_live_delivered_status_is_used_without_opening_archived_files(repo: Path
     assert payload["FINDINGS"] == []
 
 
+def test_a_live_item_cannot_reuse_the_id_of_a_different_archived_item(repo: Path) -> None:
+    root = repo / ROADMAP
+    target = f"../../.archive/{DATE}/roadmap/specs/complete/ps-003-original.md"
+    write(root / "roadmap.md", f"# Roadmap\n\n## Delivered\n\n- [Original]({target}) — complete; archived with release {VERSION}\n")
+    same = prospective(root, "ps-003", "original", "complete", folder="specs/complete", delivery=["main"])
+
+    code, payload = check(repo, "check")
+    assert code == 0 and "reused-archived-id" not in codes(payload)
+
+    same.unlink()
+    prospective(root, "ps-003", "different-outcome")
+    code, payload = check(repo, "check")
+
+    assert code == 1 and codes(payload, "error") == {"reused-archived-id"}
+    assert payload["UNBLOCKED"] == [] and payload["NEXT_ID"] == "ps-004"
+
+
 def test_conflicting_live_archive_statuses_do_not_satisfy_dependencies(repo: Path) -> None:
     root = repo / ROADMAP
     target = f"../../.archive/{DATE}/roadmap/specs/complete/ps-001-base.md"
@@ -648,6 +665,24 @@ def test_locate_reports_the_item_and_its_dependency_status(repo: Path) -> None:
 
     code, missing = check(repo, "locate", "ps-099")
     assert code == 1 and missing["OK"] is False and missing["ITEM"] is None and "not found" in missing["ERROR"]
+
+
+def test_locate_by_path_never_substitutes_another_item_with_the_same_id(repo: Path, tmp_path: Path) -> None:
+    root, shared = repo / ROADMAP, tmp_path / "shared"
+    local = prospective(root, "ps-003", "local-outcome")
+    external = prospective(shared, "ps-003", "external-outcome")
+
+    for reference in (str(external), external.name, f"{ROADMAP}/specs/ps-003-missing.md"):
+        code, payload = check(repo, "locate", reference)
+        assert code == 1 and payload["OK"] is False and payload["ITEM"] is None
+        assert "not found" in payload["ERROR"] and "specs/ps-003-local-outcome.md" in payload["ERROR"]
+
+    for reference in (str(local), local.name, "specs/ps-003-local-outcome.md"):
+        code, payload = check(repo, "locate", reference)
+        assert code == 0 and payload["ITEM"]["path"] == "specs/ps-003-local-outcome.md"
+
+    code, payload = check(repo, "locate", str(external), "--root", str(shared))
+    assert code == 0 and payload["ITEM"]["path"] == "specs/ps-003-external-outcome.md"
 
 
 # Audit: a final merged PR closes its spec -----------------------------------------------------------
