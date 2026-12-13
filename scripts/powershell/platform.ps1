@@ -87,7 +87,7 @@ function Get-PlatformConfig {
                 AgentConfigPath  = 'AGENTS.md'
                 BranchNameLimit  = 244
                 PrEnvVar         = 'GITHUB_PR_NUMBER'
-                AuthCheck        = { gh auth status 2>$null; $LASTEXITCODE -eq 0 }
+                AuthCheck        = { gh auth status 2>$null | Out-Null; $LASTEXITCODE -eq 0 }
             }
         }
         'azdo' {
@@ -115,7 +115,7 @@ function Get-PlatformConfig {
                 AgentConfigPath  = 'AGENTS.md'
                 BranchNameLimit  = 255
                 PrEnvVar         = 'CI_MERGE_REQUEST_IID'
-                AuthCheck        = { glab auth status 2>$null; $LASTEXITCODE -eq 0 }
+                AuthCheck        = { glab auth status 2>$null | Out-Null; $LASTEXITCODE -eq 0 }
             }
         }
         default {

@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import textwrap
+import zlib
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -74,6 +75,21 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
                     group = module
                 item.add_marker(pytest.mark.xdist_group(group))
                 break
+
+    shard = os.environ.get("TEST_SHARD")
+    if shard:
+        keep = [item for item in items if in_shard(item, shard)]
+        config.hook.pytest_deselected(items=[item for item in items if not in_shard(item, shard)])
+        items[:] = keep
+
+
+def in_shard(item: pytest.Item, shard: str) -> bool:
+    """Whether ``TEST_SHARD`` (such as ``1/2``) includes this test; grouped tests stay together."""
+    index, count = (int(part) for part in shard.split("/"))
+    if not 1 <= index <= count:
+        raise pytest.UsageError(f"TEST_SHARD must look like 1/2, got {shard}")
+    marker = item.get_closest_marker("xdist_group")
+    return zlib.crc32((marker.args[0] if marker else item.nodeid).encode()) % count == index - 1
 
 
 def _copy_inputs(dest: Path, *, with_eng: bool) -> None:
