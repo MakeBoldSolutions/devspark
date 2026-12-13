@@ -2,6 +2,14 @@
 
 Full per-version detail is in the [CHANGELOG](https://github.com/MakeBoldSolutions/devspark/blob/main/CHANGELOG.md). This page summarizes the current line. To adopt a release, run your agent's [quickstart](get-started/quickstart.md) in Update Mode; see [Upgrade](get-started/upgrade.md).
 
+## 9.10.3: 2026-12-13
+
+**Faster pull request and next-step checks.** No migration is needed.
+
+- **Less waiting.** `/devspark-create-pr` and `/devspark-next` no longer repeat lookups, which helps most on Windows, where starting a process is slow. Results are unchanged.
+- **Sign-in status.** The PowerShell `create-pr` preflight now reports `auth_ok` as `true` or `false` on GitHub and GitLab. When signed in, it could return a list that included the platform CLI's status text.
+- **Upgrade.** Run your agent's quickstart in Update Mode.
+
 ## 9.10.2: 2026-12-13
 
 **Roadmap items are identified exactly.** No migration is needed.
