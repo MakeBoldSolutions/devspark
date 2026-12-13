@@ -2,6 +2,14 @@
 
 Full per-version detail is in the [CHANGELOG](https://github.com/MakeBoldSolutions/devspark/blob/main/CHANGELOG.md). This page summarizes the current line. To adopt a release, run your agent's [quickstart](get-started/quickstart.md) in Update Mode; see [Upgrade](get-started/upgrade.md).
 
+## 9.10.2: 2026-12-13
+
+**Roadmap items are identified exactly.** No migration is needed.
+
+- **Lookup by path.** `roadmap-check locate` with a file path returns only that file, never a different item that shares its id.
+- **Permanent ids.** The check reports `reused-archived-id` when a live item takes the id of a different archived item. Give the live item the suggested next id. See the [roadmap guide](guides/roadmap-guide.md).
+- **Upgrade.** Run your agent's quickstart in Update Mode.
+
 ## 9.10.1: 2026-12-13
 
 **Current roots throughout the framework.** Installed-version lookup uses only `.devspark/VERSION`;

@@ -1,6 +1,6 @@
 product: DevSpark
 edition: Make-Bold
-version: 9.10.1
+version: 9.10.2
 installed: 2026-12-13
 method: source-dogfood
 note: Skills are generated from templates/commands/ source files — no .devspark/defaults/ copy needed

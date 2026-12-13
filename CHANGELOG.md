@@ -9,7 +9,7 @@ All notable changes to DevSpark are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [9.10.2] - 2026-12-13
 
 ### Fixed
 
@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   path to its id and could return a different item from the selected roadmap.
 - The roadmap check reports `reused-archived-id` when a live item takes the id of a different
   archived item recorded in Delivered.
+
+### Upgrade Notes
+
+- Run your agent's quickstart in Update Mode. If the check then reports `reused-archived-id`, give
+  the live item the suggested next id.
 
 ## [9.10.1] - 2026-12-13
 
