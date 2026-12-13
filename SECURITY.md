@@ -12,7 +12,7 @@ If you believe you have found a security vulnerability in DevSpark, please repor
 
 **Please do not report security vulnerabilities through public GitHub issues, discussions, or pull requests.**
 
-Instead, please [open a private security advisory](https://github.com/MarkHazleton/DevSpark) on the GitHub repository.
+Instead, please [open a private security advisory](https://github.com/MakeBoldSolutions/devspark) on the GitHub repository.
 
 Please include as much of the information listed below as you can to help us better understand and resolve the issue:
 

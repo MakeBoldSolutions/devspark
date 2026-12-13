@@ -9,10 +9,10 @@ repository; repositories that do not adopt it are unaffected.
 
 ## Current status
 
-- **Maintainer:** [DevSpark on GitHub](https://github.com/MarkHazleton/DevSpark) is maintained by Make Bold Solutions. It began from Spec Kit, an open-source specification-driven development starter, and has been substantially rebuilt.
+- **Maintainer:** [DevSpark on GitHub](https://github.com/MakeBoldSolutions/devspark) is maintained by Make Bold Solutions. It began from Spec Kit, an open-source specification-driven development starter, and has been substantially rebuilt.
 - **Use:** adopted voluntarily by teams in Make Bold Solutions. Formal enterprise security or architecture approval is not documented here; see [Review status](#review-status).
 - **Feedback:** use repository issues or pull requests; see
-  [Contributing](https://github.com/MarkHazleton/DevSpark/blob/main/CONTRIBUTING.md).
+  [Contributing](https://github.com/MakeBoldSolutions/devspark/blob/main/CONTRIBUTING.md).
   Git, releases, and existing work-management systems retain delivery history.
 - **Start here:** developers can try [Evaluate One Task](../get-started/evaluate-one-task.md);
   managers can use [How to Evaluate](evidence.md); architecture and security reviewers can use
@@ -143,4 +143,4 @@ technical controls. Enterprise-wide enforcement is not a capability DevSpark ope
 - [Vision and Manifesto](philosophy.md) and [FAQ](faq.md)
 - [How to Evaluate](evidence.md)
 - [How It Works](../get-started/how-it-works.md)
-- [Repository](https://github.com/MarkHazleton/DevSpark)
+- [Repository](https://github.com/MakeBoldSolutions/devspark)

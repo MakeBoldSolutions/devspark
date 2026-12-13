@@ -21,8 +21,8 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/MarkHazleton/DevSpark"
-Repository = "https://github.com/MarkHazleton/DevSpark"
+Homepage = "https://github.com/MakeBoldSolutions/devspark"
+Repository = "https://github.com/MakeBoldSolutions/devspark"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

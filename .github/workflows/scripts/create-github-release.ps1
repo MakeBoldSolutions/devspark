@@ -51,12 +51,12 @@ if (-not (Test-Path "release_notes.md")) {
 
 # Create the release
 Write-Host "Publishing release $Version..."
-gh release view $Version --repo MarkHazleton/devspark *> $null
+gh release view $Version --repo MakeBoldSolutions/devspark *> $null
 if ($LASTEXITCODE -eq 0) {
     Write-Host "Release $Version already exists; refreshing assets with --clobber."
     gh release upload $Version `
         $files `
-        --repo MarkHazleton/devspark `
+        --repo MakeBoldSolutions/devspark `
         --clobber
 
     if ($LASTEXITCODE -ne 0) {
@@ -65,13 +65,13 @@ if ($LASTEXITCODE -eq 0) {
     }
 
     gh release edit $Version `
-        --repo MarkHazleton/devspark `
+        --repo MakeBoldSolutions/devspark `
         --title "DevSpark Templates - $versionNoV" `
         --notes-file release_notes.md
 } else {
     gh release create $Version `
         $files `
-        --repo MarkHazleton/devspark `
+        --repo MakeBoldSolutions/devspark `
         --title "DevSpark Templates - $versionNoV" `
         --notes-file release_notes.md
 }

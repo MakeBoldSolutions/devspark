@@ -527,7 +527,7 @@ The project constitution defines validation criteria. Create one first:
 2. Define your project's core principles
 3. Then retry: /devspark-quickfix {description}
 
-Learn more: https://github.com/MarkHazleton/DevSpark
+Learn more: https://github.com/MakeBoldSolutions/devspark
 ```
 
 **High Risk Classification:**

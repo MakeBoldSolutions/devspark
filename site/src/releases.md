@@ -1,6 +1,6 @@
 # Release Notes
 
-Full per-version detail is in the [CHANGELOG](https://github.com/MarkHazleton/DevSpark/blob/main/CHANGELOG.md). This page summarizes the current line. To adopt a release, run your agent's [quickstart](get-started/quickstart.md) in Update Mode; see [Upgrade](get-started/upgrade.md).
+Full per-version detail is in the [CHANGELOG](https://github.com/MakeBoldSolutions/devspark/blob/main/CHANGELOG.md). This page summarizes the current line. To adopt a release, run your agent's [quickstart](get-started/quickstart.md) in Update Mode; see [Upgrade](get-started/upgrade.md).
 
 ## 9.9.0: 2026-12-10
 
@@ -173,4 +173,4 @@ Makes framework judgments explicit, bounded, and attributable.
 
 ## Earlier releases
 
-7.x added context projection, knowledge drift detection, and the knowledge ontology. 5.x and 6.x introduced the four-root layout and the knowledge entity model. 3.x and 4.x established the manifest-driven install, multi-app registry, and lifecycle parity across quickfix, quick-spec, and full-spec routes. All of it is in the [CHANGELOG](https://github.com/MarkHazleton/DevSpark/blob/main/CHANGELOG.md).
+7.x added context projection, knowledge drift detection, and the knowledge ontology. 5.x and 6.x introduced the four-root layout and the knowledge entity model. 3.x and 4.x established the manifest-driven install, multi-app registry, and lifecycle parity across quickfix, quick-spec, and full-spec routes. All of it is in the [CHANGELOG](https://github.com/MakeBoldSolutions/devspark/blob/main/CHANGELOG.md).
