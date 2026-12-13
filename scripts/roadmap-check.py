@@ -239,6 +239,7 @@ class Roadmap:
         self.items: list[dict[str, object]] = []
         self.findings: list[dict[str, object]] = []
         self.archived: dict[str, str] = {}
+        self.delivered: dict[str, set[str]] = {}  # id -> archived file names in live Delivered records
         self.present = self.overview.is_file() or self.vision.is_file() or self.specs.is_dir()
         if self.present:
             self.load()
@@ -348,6 +349,12 @@ class Roadmap:
                 paths = ", ".join(str(item["path"]) for item in group)
                 for item in group:
                     self.finding("duplicate-id", "error", item["_path"], f"id {identity} is used by more than one file: {paths}")  # type: ignore[arg-type]
+            for item in group:
+                # The same file name is the same item, for example while an interrupted release resumes.
+                path = item["_path"]
+                earlier = sorted(name for name in self.delivered.get(identity, ()) if name.lower() != path.name.lower())  # type: ignore[union-attr]
+                if earlier:
+                    self.finding("reused-archived-id", "error", path, f"id {identity} already belongs to archived {', '.join(earlier)}; ids are permanent, so give this item a new one")  # type: ignore[arg-type]
         for path, identity in self.supporting.items():
             if identity not in by_id and identity not in self.archived:
                 self.finding("orphaned-supporting-file", "error", path, f"supporting file refers to missing item {identity}")
@@ -443,6 +450,7 @@ class Roadmap:
                 identity = self.filename_id(Path(target).name)
                 if identity and inside(overview.parent / target, self.archive):
                     records.setdefault(identity, set()).add(status)
+                    self.delivered.setdefault(identity, set()).add(Path(target).name)
             for identity, statuses in records.items():
                 found[identity] = next(iter(statuses)) if len(statuses) == 1 else "unknown"
                 if len(statuses) > 1:
@@ -464,6 +472,25 @@ class Roadmap:
         for item in self.items:
             names.setdefault(item["_path"].name, []).append(item["_path"])  # type: ignore[union-attr]
         return {name: paths[0] for name, paths in names.items() if len(paths) == 1}
+
+    def requested_file(self, reference: str) -> Path:
+        """The exact roadmap file a `.md` reference names; never another file that shares its id."""
+        files = [item["_path"] for item in self.items] + list(self.supporting)
+        requested = Path(reference)
+        if requested.name == reference:
+            matches = [path for path in files if path.name.lower() == reference.lower()]  # type: ignore[union-attr]
+            if len(matches) > 1:
+                raise UsageError(f"{reference} names more than one file in this roadmap; give its path")
+        else:
+            bases = (Path.cwd(), self.repo, self.root)
+            existing = next((base / requested for base in bases if (base / requested).is_file()), None)
+            matches = [path for path in files if existing and path.samefile(existing)]  # type: ignore[union-attr]
+        if matches:
+            return matches[0]  # type: ignore[return-value]
+        identity = self.filename_id(requested.name)
+        same_id = [str(item["path"]) for item in self.items if identity and item["id"] == identity]
+        hint = f"; {identity} here is {', '.join(same_id)}" if same_id else ""
+        raise LookupError(f"{reference} was not found under {self.root.as_posix()}{hint}. For another roadmap, pass its --root")
 
     def unblocked(self) -> list[str]:
         status = {str(item["id"]): item["status"] for item in self.items}
@@ -755,20 +782,24 @@ def main() -> int:
         payload = roadmap.payload(args.command)
         code = 0 if payload["OK"] else 1
         if args.command == "locate":
-            identity = args.id.strip().lower()
-            requested_supporting = ""
+            reference = args.id.strip()
+            identity = reference.lower()
+            requested_supporting = not_found = ""
             if identity.endswith(".md"):
-                name = Path(identity).name
-                supporting = [path for path in roadmap.supporting if path.name.lower() == name]
-                if len(supporting) == 1:
-                    requested_supporting = display(supporting[0], root)
-                    identity = roadmap.supporting[supporting[0]]
+                try:
+                    requested = roadmap.requested_file(reference)
+                except LookupError as error:
+                    identity, not_found = "", str(error)
                 else:
-                    identity = roadmap.filename_id(name) or identity
+                    if requested in roadmap.supporting:
+                        requested_supporting = display(requested, root)
+                        identity = roadmap.supporting[requested]
+                    else:
+                        identity = next(str(i["id"]) for i in roadmap.items if i["_path"] == requested)
             identity = canonical_id(identity, roadmap.legacy_ids)
-            if not identity:
+            if not identity and not not_found:
                 raise UsageError("locate needs a Prospective Spec id, for example ps-001")
-            matches = [i for i in payload["ITEMS"] if i["id"] == identity]  # type: ignore[union-attr]
+            matches = [i for i in payload["ITEMS"] if identity and i["id"] == identity]  # type: ignore[union-attr]
             status = {i["id"]: i["status"] for i in payload["ITEMS"]}  # type: ignore[union-attr]
             item = matches[0] if len(matches) == 1 else None
             payload["ITEM"] = item
@@ -785,7 +816,7 @@ def main() -> int:
             if len(matches) > 1:
                 payload["ERROR"] = f"{identity} is not unique in this roadmap"
             elif not item:
-                payload["ERROR"] = f"{identity} was not found under {root.as_posix()}"
+                payload["ERROR"] = not_found or f"{identity} was not found under {root.as_posix()}"
         elif args.command == "audit":
             audit = roadmap.audit(args.work_root) if roadmap.present else []
             payload["AUDIT"] = audit
