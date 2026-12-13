@@ -127,7 +127,7 @@ def test_registry_precedes_defaults_and_catch_all_never_blank(tmp_path: Path) ->
             {
                 "mappings": [
                     {
-                        "pathPattern": ".documentation/decisions/**",
+                        "pathPattern": ".knowledge/decisions/**",
                         "nodeType": "governance",
                     },
                     {
@@ -140,7 +140,7 @@ def test_registry_precedes_defaults_and_catch_all_never_blank(tmp_path: Path) ->
         encoding="utf-8",
     )
     cases = {
-        ".documentation/decisions/example.md": "GOVERNANCE",
+        ".knowledge/decisions/example.md": "GOVERNANCE",
         ".knowledge/custom/example.md": "ARCHITECTURE",
         ".knowledge/reference/example.md": "REFERENCE_DATA",
         "unknown/example.md": "AUTHORITATIVE_REFERENCE",

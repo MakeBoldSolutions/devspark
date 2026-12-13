@@ -43,9 +43,7 @@ roots are:
 - `.devspark.work/` — DevSpark-generated work products (specs, quickfixes, pr-reviews, audits,
   metrics, telemetry, DevSpark configuration).
 - `.knowledge/` — long-term knowledge for both agents and users: current authoritative technical and
-  governance truth, plus published user-facing guidance under `.knowledge/guides/`. `.documentation/`
-  is a legacy, pre-v6 location for the latter — no longer written to; the four-root migration folds
-  any remaining content into `.knowledge/guides/`.
+  governance truth, plus published user-facing guidance under `.knowledge/guides/`.
 - `.archive/` — the landing place for all old work products, grouped by release. This source
   repository authors the product website under `site/src/` and generates `site/_site/`.
 

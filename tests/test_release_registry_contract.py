@@ -38,7 +38,6 @@ def main() -> None:
     assert "| tr -d '\\r'" in bash_release
     for release_script in (bash_release, ps_release):
         assert '.devspark.work/{git-user}/commands/' in release_script
-        assert '.documentation/{git-user}/commands/' not in release_script
 
     print('Release registry contract validated.')
 

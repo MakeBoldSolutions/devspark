@@ -127,9 +127,9 @@ current. Stale installations may have outdated command files or missing framewor
 
 #### A. Read Version Stamp
 
-Check for `.devspark/VERSION` first (fallback: legacy `.documentation/DEVSPARK_VERSION`):
+Read the installed framework version only from `.devspark/VERSION`:
 
-- **If both are missing**: Flag `VER1` — stamp absent, version unknown (HIGH)
+- **If missing**: Flag `VER1` — stamp absent, version unknown (HIGH)
 - **If present**: Parse `version`, `installed`, and `method` fields (legacy stamp may use `agent`)
 
 #### B. Detect Latest Version

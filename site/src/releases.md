@@ -2,6 +2,13 @@
 
 Full per-version detail is in the [CHANGELOG](https://github.com/MakeBoldSolutions/devspark/blob/main/CHANGELOG.md). This page summarizes the current line. To adopt a release, run your agent's [quickstart](get-started/quickstart.md) in Update Mode; see [Upgrade](get-started/upgrade.md).
 
+## 9.10.1: 2026-12-13
+
+**Current roots throughout the framework.** Installed-version lookup uses only `.devspark/VERSION`;
+an absent stamp reports an unknown version. App-aware planning defaults to `.devspark.work/` and
+honors an explicitly configured scope. Upgrade and audit guidance, help text and fixtures use the
+same layout. Run your agent's quickstart in Update Mode to refresh the installed framework.
+
 ## 9.10.0: 2026-12-13
 
 **Document publishing through the existing DevSpark skills.** The former DocSpecSpark workflow is

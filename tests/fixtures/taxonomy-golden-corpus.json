@@ -56,13 +56,13 @@
     "taxon": "OPERATIONS_RUNBOOK"
   },
   {
-    "path": ".documentation/guides/example.md",
+    "path": ".knowledge/guides/example.md",
     "content": "",
     "taxon": "AUTHORITATIVE_REFERENCE"
   },
   { "path": "docs/legacy.md", "content": "", "taxon": "STALE_REFERENCE" },
   {
-    "path": ".documentation/legacy.md",
+    "path": "docs/legacy-api.md",
     "content": "mentions pydantic_agent",
     "taxon": "STALE_REFERENCE"
   },

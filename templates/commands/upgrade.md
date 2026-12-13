@@ -25,7 +25,7 @@ You **MUST** consider the user input before proceeding (if not empty). Supported
 This command checks whether the consumer project's installed DevSpark matches the
 latest available version and guides you through a safe upgrade. It:
 
-1. Reads `.devspark/VERSION` to find the installed version (fallback: legacy `.documentation/DEVSPARK_VERSION`)
+1. Reads `.devspark/VERSION` to find the installed version
 2. Detects the latest version from `CHANGELOG.md` or `pyproject.toml`
 3. Classifies files across the four roots by ownership
 4. Identifies stale or missing framework files
@@ -62,7 +62,7 @@ method: <install-method>
 migrated-from: <source>
 ```
 
-Legacy fallback format (still supported):
+Alternate format in the same stamp (also supported):
 
 ```
 <version>
@@ -72,8 +72,7 @@ agent: <agent-key>
 
 **If the file is missing:**
 
-- Check legacy `.documentation/DEVSPARK_VERSION`
-- If both are missing, report: `VERSION stamp not found — version unknown`
+- Report: `VERSION stamp not found — version unknown`
 - Proceed to Step 2 to determine what version is actually present
 
 **If the file exists**, extract:
@@ -84,7 +83,7 @@ agent: <agent-key>
 
 ### 2. Detect Latest Available Version
 
-Read `CHANGELOG.md` at the repo root (or `.documentation/CHANGELOG.md`):
+Read `CHANGELOG.md` at the repo root:
 
 - Find the most recent `## [X.Y.Z]` heading
 - That is `LATEST_VERSION`
@@ -223,7 +222,6 @@ A raw line-diff cannot tell an intentionally customized override from one that w
 |-----------------------------|---------------|
 | `SPECIFY_FEATURE` | Pre-DevSpark Spec Kit env var; stock standardized on `DEVSPARK_FEATURE` |
 | `.specify/` path reference | Legacy layout; stock uses the four-root model |
-| `.documentation/defaults/commands` path | Pre-separation stock path; stock now uses `.devspark/defaults/commands/` |
 
 Any hit means the override was copied from an old stock file. Recommend diffing it against the current `.devspark/` stock file and rebuilding the override on top of current stock. This is the class of rot that caused a stale `create-new-feature` override to crash in the field.
 
@@ -472,9 +470,8 @@ produce only the plan — never modify files.
 
 ### Version Stamp is Authoritative
 
-`.devspark/VERSION` is the primary source of truth for the installed version in a
-consumer project. Legacy `.documentation/DEVSPARK_VERSION` may appear in older
-installs and should be read only as a fallback. After any successful upgrade,
+`.devspark/VERSION` is the sole source of truth for the installed version in a
+consumer project. If it is missing, report the version as unknown. After any successful upgrade,
 verify `.devspark/VERSION` was updated. If the stamp is absent after an upgrade,
 warn the user and suggest re-running this command.
 

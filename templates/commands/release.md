@@ -66,7 +66,7 @@ authorization, and `--dry-run` rules continue to apply.
 1. Resolve the audience, approved source corpus, review status, and destination from the request
    and existing publication configuration. Reuse recorded decisions; ask only for missing material
    information. Publish only the agreed content. Never sweep the repository, `.knowledge/`,
-   `.documentation/`, `.devspark.work/`, `.devspark/`, or `.archive/` into a public site. Do not read
+   `.devspark.work/`, `.devspark/`, or `.archive/` into a public site. Do not read
    archived content to populate the site. Keep drafts and internal material outside the published
    corpus unless the owner explicitly includes them.
 2. Reuse the existing site generator, navigation, build commands, and deployment workflow. When
