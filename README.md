@@ -114,6 +114,13 @@ This keeps installs and upgrades prompt-first, with no CLI and no packages to do
 
 Recommended review loop: `specify → implement → pr-review → address-pr-review → pr-review UPDATE → merge`.
 
+### Publish documentation
+
+Document initiatives use the existing specify, implement, review, and release skills. Run
+`/devspark-release --publish-docs` to build and publish the approved corpus through your configured
+site workflow. Repositories without a publishing setup can use the included landing-page, MkDocs,
+and GitHub Pages starters. See the [document publishing guide](site/src/guides/document-publishing.md).
+
 ### What's new in 9.0
 
 - **One command convention: `/devspark-<command>`.** All 41 commands install as native GitHub Copilot Agent Skills (`.github/skills/devspark-<command>/SKILL.md`). The dotted `/devspark.<command>` form from 8.x is retired with no aliases, fallback, or compatibility mode.

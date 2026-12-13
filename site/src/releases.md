@@ -2,6 +2,17 @@
 
 Full per-version detail is in the [CHANGELOG](https://github.com/MakeBoldSolutions/devspark/blob/main/CHANGELOG.md). This page summarizes the current line. To adopt a release, run your agent's [quickstart](get-started/quickstart.md) in Update Mode; see [Upgrade](get-started/upgrade.md).
 
+## 9.10.0: 2026-12-13
+
+**Document publishing through the existing DevSpark skills.** The former DocSpecSpark workflow is
+part of DevSpark's normal authoring and release path.
+
+- **Publish documents.** `/devspark-release --publish-docs` verifies and publishes the approved
+  corpus through the configured site workflow. Specify and implement cover document work directly.
+- **Start a documentation site.** Landing-page, MkDocs, and GitHub Pages starters ship with the
+  normal template distribution. Existing sites keep their own tooling.
+- **Upgrade.** Run the quickstart in Update Mode. See [Document Publishing](guides/document-publishing.md).
+
 ## 9.9.0: 2026-12-10
 
 **Roadmap status alignment and portable test setup.** These changes were already included in 9.8.0; this release documents them.

@@ -78,6 +78,9 @@ The collection includes 39 active commands.
 | `agent-file-template.md`      | Template for agent configuration files                             |
 | `roadmap-template.md`         | Optional vision, roadmap and Prospective Spec shapes for `/devspark-roadmap` |
 | `vscode-settings.json`        | Recommended VS Code settings                                       |
+| `documentation/index-template.md` | Landing page for an approved document corpus |
+| `documentation/mkdocs-template.yml` | Strict Markdown site configuration for repositories without a publisher |
+| `documentation/github-pages-workflow-template.yml` | Validate document PRs and publish the selected site from `main` |
 
 The stock spec, quick-spec, plan, and tasks templates include optional
 `participants` YAML frontmatter examples. This metadata is advisory

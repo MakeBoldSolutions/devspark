@@ -30,6 +30,12 @@ Universal implementation entry point for new `work` branches and the existing fu
 quick-spec, and quickfix routes. The latter remain supported for active v9.3 work; new work does not
 select among them.
 
+For document deliverables, edit the approved corpus directly, ground claims in the named sources,
+and preserve its audience, review status, attribution, and internal consistency. Reuse existing
+publishing tooling; prepare the landing page, navigation, and build configuration when requested.
+Use `/devspark-release --publish-docs` for the verified publication step. Installed DevSpark assets
+and private work products are not publishing input.
+
 - **Owns**: executing legacy route work where present; otherwise establishing the next useful increment from the request and repository context, updating affected code and tests, reconciling current `.knowledge/` only when durable truth changes, and verifying affected behavior. Implement never archives anything — `/devspark-release` is the sole command that later moves completed work products into `.archive/{YYYY-MM-DD}/`.
 - **Traceability requirement**: before marking an item complete, update its temporary spec/plan/tasks or
   quickfix record, when the route has one, with every affected production-code path, test path, and

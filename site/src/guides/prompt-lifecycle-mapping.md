@@ -35,7 +35,7 @@ Understand, implement and verify, deliver. These are the only skills a typical c
 | `/devspark-implement` | Change code, tests, and current knowledge together |
 | `/devspark-verify` | Produce proof and close out the work |
 | `/devspark-create-pr`, `/devspark-pr-review`, `/devspark-address-pr-review` | Open, review, and fix a PR: [Review and Audit](review-and-audit.md) |
-| `/devspark-release` | Standard release from `main`, full cleanup/archive, then offer a retained release branch |
+| `/devspark-release` | Standard release from `main`, cleanup/archive, optional `--publish-docs`, then offer a retained release branch |
 | `/devspark-release-hotfix` | One deployed-base fix on its live release line: [Releases and Hotfixes](release-management.md) |
 | `/devspark-cherry-pick` | Cleanly port one commit onto a fresh target-based branch |
 

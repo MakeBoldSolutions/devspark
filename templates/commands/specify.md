@@ -45,6 +45,11 @@ and nothing the change does not need.
 
 ## Understand
 
+For document work, establish the audience, decision context, approved sources, document owner,
+review path, and intended publication target as part of the same bounded delta. Reuse information
+already supplied by the user or repository. These are the document's acceptance criteria, not a
+separate workflow or a requirement to produce a planning bundle.
+
 1. Treat the user's request as the source of intent. Identify the desired outcome, the observable
    acceptance evidence, and material exclusions for the first useful increment. A smaller increment
    must still satisfy the requested outcome unless the developer authorizes splitting it. Derive
