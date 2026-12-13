@@ -22,6 +22,9 @@ def test_public_install_tree_and_legacy_routes(tmp_path):
     write(tmp_path, "pyproject.toml", '[project]\nversion = "9.0.0"\n')
     write(tmp_path, "templates/commands/specify.md", "# Specify")
     write(tmp_path, "templates/skills/example/SKILL.md", "# Example")
+    write(tmp_path, "templates/documentation/index-template.md", "# Documentation")
+    write(tmp_path, "templates/documentation/mkdocs-template.yml", "site_name: Handbook")
+    write(tmp_path, "templates/documentation/github-pages-workflow-template.yml", "name: Publish documentation")
     write(tmp_path, "templates/consumer-skills/devspark-specify/SKILL.md", "# Specify skill")
     write(tmp_path, "scripts/bash/common.sh", "# common")
     write(tmp_path, "scripts/__pycache__/common.pyc", "local-only")
@@ -47,6 +50,13 @@ def test_public_install_tree_and_legacy_routes(tmp_path):
     assert not (output / "raw/scripts/__pycache__").exists()
     assert not (output / "raw/templates/prompts/atomic/retired.md").exists()
     assert (output / "raw/quickstart/devspark_quickstart_codex.md").is_file()
+    for name in ("index-template.md", "mkdocs-template.yml", "github-pages-workflow-template.yml"):
+        source = f"templates/documentation/{name}"
+        assert (output / "raw" / source).is_file()
+        assert any(
+            item["source"] == source and item["dest"] == f".devspark/{source}"
+            for item in manifest["install"]
+        )
     assert (output / "raw/.knowledge/governance/constitution.md").is_file()
     assert (output / "dist/v9.0.0" / manifest["assets"][0]).is_file()
     assert '/get-started/quickstart.html' in (output / "quickstart.html").read_text()

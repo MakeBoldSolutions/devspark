@@ -9,6 +9,25 @@ All notable changes to DevSpark are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [9.10.0] - 2026-12-13
+
+### Added
+
+- **Document publishing through the existing release skill.** `/devspark-release --publish-docs`
+  builds and publishes an approved document corpus using the repository's configured site toolchain.
+  The existing specify and implement skills cover document audiences, sources, review, and drafting.
+- **Publication starters.** A landing page, strict MkDocs configuration, and GitHub Pages workflow
+  are included in the normal template distribution. The Pages starter validates pull requests
+  and deploys only from `main`.
+- **Document Publishing guide.** DocSpecSpark's document workflow is consolidated into DevSpark's
+  existing skills, with approved-corpus boundaries, complete navigation, version handling, dry-run
+  behavior, and verification of the live publication.
+
+### Upgrade Notes
+
+- Run your agent's quickstart in Update Mode. Existing commands and publishing setups remain valid.
+  The fallback publisher's MkDocs dependency is needed only in a consumer repository that selects it.
+
 ## [9.9.0] - 2026-12-10
 
 **Roadmap status alignment and portable test setup.** The 9.8.0 release already contains these

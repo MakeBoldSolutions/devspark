@@ -1,6 +1,6 @@
 ---
 name: devspark-release
-description: "Standard release from main with full cleanup and archival, then optionally cut its retained release branch."
+description: "Standard release from main with cleanup, archival, optional document publishing, and a retained release branch."
 user-invocable: true
 disable-model-invocation: true
 ---

@@ -7,6 +7,7 @@ on `main`. Deploying a complete package is fine; it is the source delta that mus
 |---|---|
 | `/devspark-release` | Standard release from `main`: tests, Knowledge gates, CHANGELOG, version/tag, cleanup and archival |
 | `/devspark-release --cut <tag>` | Cut a retained `release/<tag>` branch later from that exact standard-release tag |
+| `/devspark-release --publish-docs` | Build and publish the approved document corpus through the configured site workflow |
 | `/devspark-release-hotfix start <problem>` | Start one fix from a verified deployed commit on a live release line |
 | `/devspark-release-hotfix pr` | Verify its scope and open a PR to the release branch |
 | `/devspark-release-hotfix finish` | Verify the merged fix, tag the release branch, and start ports |
@@ -23,6 +24,10 @@ whatever `main` contains later. Declining that offer does not undo the standard 
 The new line is a **candidate**, not deployed. Build the release branch, validate its exact
 artifact in the accessible test environment, and have authorized operators promote that pinned
 artifact. A successful build or tag does not prove deployment.
+
+For document-only releases or software releases that publish documentation, see
+[Document Publishing](document-publishing.md). The same release skill owns publication; existing
+site tooling and document-version conventions continue to apply.
 
 ## Maintain the deployed line
 
