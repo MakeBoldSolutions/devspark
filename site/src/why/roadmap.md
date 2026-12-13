@@ -42,6 +42,13 @@ surprises an adopting team. Every step stays backward compatible and opt-in.
 - **Near term:** promote lasting decisions into Knowledge, measure whether agents follow the
   prompts, and declare the stable surface and how removals are announced. Alongside them: give
   every archiver one destination and pin DevSpark's own source claims.
+  - *Promoting decisions:* when work finishes, sort its planning records with one test: would an
+    agent planning the next change need this, or would it mislead them? What is needed becomes a
+    current-truth statement in Knowledge once the developer agrees; the rest is archived. This
+    belongs in the existing closeout and release flow, not in a new command or gate.
+  - *Measuring adherence:* keep the recorded inputs and the approved result of real runs, free of
+    private data. When a prompt changes, replay them and compare. Each difference is either a
+    regression to fix or an improvement to record.
 - **Medium term:** consolidate the skills under the stability contract, guided by evidence of which
   skills teams actually use.
 - **Long term:** measured agent adherence across every supported agent, and a surface small enough
