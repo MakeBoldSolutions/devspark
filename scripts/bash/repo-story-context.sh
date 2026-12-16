@@ -22,6 +22,12 @@ COMPARE_BASELINE=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+	--output=*|--months=*|--scope=*|--compare-baseline=*)
+	  flag_name="${1%%=*}"
+	  flag_value="${1#*=}"
+	  shift
+	  set -- "$flag_name" "$flag_value" "$@"
+	  ;;
 	--output)
 	  OUTPUT_PATH="$2"
 	  shift 2
@@ -58,7 +64,9 @@ Options:
 	--months <n>              Audit window in months from now (default: 12)
 	--scope <name>            full | velocity | quality | business | team
 	--compare-baseline YYYY-MM Optional baseline month override
-	--stdout                  Also print generated JSON to stdout
+	--stdout                  Also print generated JSON to stdout (status goes to stderr)
+
+Values may also be given as --name=value.
 EOF
 	  exit 0
 	  ;;
@@ -108,7 +116,8 @@ else
   : > "$tmp_dir/readme_commits.tsv"
 fi
 
-git log --all --name-only --pretty=format: | sed '/^$/d' | sort | uniq -c | sort -nr | head -n 50 > "$tmp_dir/hotspots.txt"
+# sed reads to the end of its input; head would close the pipe early and fail the script under pipefail.
+git log --all --name-only --pretty=format: | sed '/^$/d' | sort | uniq -c | sort -nr | sed -n '1,50p' > "$tmp_dir/hotspots.txt"
 git for-each-ref refs/tags --sort=creatordate --format='%(refname:short)%x09%(creatordate:iso-strict)%x09%(objectname:short)' > "$tmp_dir/tags.tsv"
 git log --all --pretty=format:'%s' > "$tmp_dir/subjects.txt"
 git log --all -n 40 --date=iso-strict --pretty=format:'%H%x09%ad%x09%an%x09%s' > "$tmp_dir/recent_commits.tsv"
@@ -181,7 +190,15 @@ audit_end_month = sys.argv[14]
 
 
 def run_git(*args: str) -> str:
-	return subprocess.check_output(["git", *args], cwd=repo_root, text=True).strip()
+	return subprocess.check_output(["git", *args], cwd=repo_root, encoding="utf-8", errors="replace").strip()
+
+
+def git_config(key: str) -> str:
+	"""Return a Git config value, or "" when it is unset (git exits 1)."""
+	result = subprocess.run(
+		["git", "config", "--get", key], cwd=repo_root, encoding="utf-8", errors="replace", stdout=subprocess.PIPE
+	)
+	return result.stdout.strip()
 
 
 def parse_count_lines(path: pathlib.Path):
@@ -312,7 +329,7 @@ history = {
 	"repo": {
 		"name": repo_root.name,
 		"root": str(repo_root),
-		"remote_origin": run_git("config", "--get", "remote.origin.url") if True else "",
+		"remote_origin": git_config("remote.origin.url"),
 		"default_branch": default_branch,
 	},
 	"summary": {
@@ -356,11 +373,12 @@ history = {
 
 output_path.parent.mkdir(parents=True, exist_ok=True)
 output_path.write_text(json.dumps(history, indent=2), encoding="utf-8")
-print(str(output_path))
 PY
 
 if [[ "$PRINT_STDOUT" == true ]]; then
   cat "$OUTPUT_PATH"
+  # Keep stdout parseable as JSON.
+  echo "history.json written to: $OUTPUT_PATH" >&2
+else
+  echo "history.json written to: $OUTPUT_PATH"
 fi
-
-echo "history.json written to: $OUTPUT_PATH"

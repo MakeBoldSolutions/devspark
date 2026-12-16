@@ -5,7 +5,7 @@
 # Usage:
 #   .\repo-story-context.ps1 [-Output <path>] [-Months 12] [-Scope full] [-CompareBaseline YYYY-MM] [-Stdout]
 
-[CmdletBinding()]
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$Output = ".knowledge/guides/repo-story/history.json",
     [int]$Months = 12,
@@ -13,7 +13,9 @@ param(
     [string]$Scope = "full",
     [string]$CompareBaseline = "",
     [switch]$Stdout,
-    [switch]$Help
+    [switch]$Help,
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [string[]]$Rest
 )
 
 if ($Help) {
@@ -33,16 +35,49 @@ Options:
     -Months <N>              Audit window in months from now (default: 12)
     -Scope <name>            full | velocity | quality | business | team
     -CompareBaseline YYYY-MM Optional baseline month override
-    -Stdout                  Also print generated JSON to stdout
+    -Stdout                  Also print generated JSON to stdout (status goes to stderr)
+
+GNU-style flags forwarded from the command prompt (--scope=..., --months=...,
+--compare-baseline ..., --output=...) are also accepted.
 "@
     exit 0
 }
 
 $ErrorActionPreference = 'Stop'
 
+# Git writes UTF-8; without this, Windows decodes it with the console code page.
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+
 # Multi-app support
 if (-not (Get-Command Detect-DevSparkMode -ErrorAction SilentlyContinue)) {
     . "$PSScriptRoot/common.ps1"
+}
+
+# The invoking prompt forwards raw user input, so GNU-style flags PowerShell cannot bind arrive in
+# $Rest, as either `--name=value` or `--name value`.
+$restTokens = @($Rest | Where-Object { $_ })
+for ($i = 0; $i -lt $restTokens.Count; $i++) {
+    $token = $restTokens[$i]
+    if ($token -notmatch '^--(scope|months|compare-baseline|output)(?:=(.+))?$') {
+        Write-Error "Unknown option: $token"
+        exit 1
+    }
+    $flagName = $Matches[1]
+    $flagValue = $Matches[2]
+    if (-not $flagValue) {
+        $i++
+        if ($i -ge $restTokens.Count) {
+            Write-Error "Missing value for --$flagName"
+            exit 1
+        }
+        $flagValue = $restTokens[$i]
+    }
+    switch ($flagName) {
+        'scope' { $Scope = $flagValue }
+        'months' { $Months = [int]$flagValue }
+        'compare-baseline' { $CompareBaseline = $flagValue }
+        'output' { $Output = $flagValue }
+    }
 }
 
 if ($Months -lt 1) {
@@ -120,7 +155,7 @@ if ($defaultBranch) {
 
 $totalCommits = [int](Invoke-Git @("rev-list", "--count", "--all"))
 $totalCommitsInWindow = [int](Invoke-Git @("rev-list", "--count", "--all", "--since=$sinceDate"))
-$totalTags = [int]((Invoke-GitSafe @("tag", "--list") -split "`n" | Where-Object { $_ -ne "" }).Count)
+$totalTags = @((Invoke-GitSafe @("tag", "--list")) -split "`n" | Where-Object { $_ -ne "" }).Count
 $remoteOrigin = Invoke-GitSafe @("config", "--get", "remote.origin.url")
 
 $contributorEmailCounts = @{}
@@ -139,6 +174,18 @@ if ($emailStream) {
     }
 }
 
+# 0 -> A, 25 -> Z, 26 -> AA. [math]::Floor returns a Decimal or Double, which cannot be cast to [char].
+function Get-LetterLabel([int]$Index) {
+    $label = ""
+    $n = $Index + 1
+    while ($n -gt 0) {
+        $rem = ($n - 1) % 26
+        $n = [int][math]::Floor(($n - 1) / 26)
+        $label = [char]([int][char]'A' + $rem) + $label
+    }
+    return $label
+}
+
 $sortedContributors = $contributorEmailCounts.GetEnumerator() | Sort-Object -Property Value -Descending
 $roleByEmail = @{}
 $anonymizedContributors = @()
@@ -148,8 +195,7 @@ foreach ($entry in $sortedContributors) {
     if ($developerIndex -eq 0) {
         $role = "Lead Architect"
     } else {
-        $suffix = [char]([int][char]'A' + ($developerIndex - 1))
-        $role = "Developer $suffix"
+        $role = "Developer $(Get-LetterLabel ($developerIndex - 1))"
     }
     $developerIndex += 1
     $email = $entry.Key
@@ -552,6 +598,8 @@ Set-Content -Path $outputPath -Value $json -Encoding utf8
 
 if ($Stdout) {
     Write-Output $json
+    # Keep stdout parseable as JSON.
+    [Console]::Error.WriteLine("history.json written to: $outputPath")
+} else {
+    Write-Output "history.json written to: $outputPath"
 }
-
-Write-Output "history.json written to: $outputPath"
