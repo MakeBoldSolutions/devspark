@@ -158,6 +158,7 @@ Output the banner, then immediately output a brief **plan preview** — one line
 Plan:
   • Create directories: .devspark/, .github/skills/, .vscode/
   • Install N canonical files from manifest.install → .devspark/ (commands, templates, both script sets), the 39 command skills → .github/skills/ + agents-registry.json
+  • Create entry points for project commands: team prompts with no stock command  [if any]
   • Retire 8.x entry points: delete unmodified, quarantine edited, remove orphan skills (one confirmation)  [Update/Repair; the 8.x classes only when the installed major version is below 9]
   • Prune .devspark/ to the manifest: root entries not in manifest.devspark_root, files not in manifest.install  [Update/Repair]
   • Seed constitution → .knowledge/governance/constitution.md  [if needed]
@@ -207,7 +208,7 @@ After detection and any migration work above, check whether `.knowledge/governan
 
 | Installed version | Latest version | Action |
 |---|---|---|
-| Same as latest | — | Verify framework files. If any stock prompt, template, script, or command skill is missing, run **repair mode** below. Otherwise report: "DevSpark is already at vX.Y.Z — nothing to update." Skip to Step 11.7 (Initialize and Reconcile `.knowledge/`), then Step 12 (Verify & Report). |
+| Same as latest | — | Verify framework files. If any stock prompt, template, script, or command skill is missing, or a project command that has a `description` has no entry point (see [Project Commands](#project-commands)), run **repair mode** below. Otherwise report: "DevSpark is already at vX.Y.Z — nothing to update." Skip to Step 11.7 (Initialize and Reconcile `.knowledge/`), then Step 12 (Verify & Report). |
 | Installed major is lower than latest major | Newer major | Report the version gap, then run **update mode** below. |
 | Older than latest within the same major | Newer | Report the version gap, then run **update mode** below. |
 | `unknown` (VERSION missing) | Any | Treat as outdated. Run **update mode**. |
@@ -218,13 +219,14 @@ Tell the user: "Updating DevSpark from vX.Y.Z → vY.Y.Y. Your `.devspark.work/`
 
 Execute **only** these steps in order, then skip to Step 11.7 (Initialize and Reconcile `.knowledge/`), then Step 12 (Verify & Report):
 
-- **Step 4** — Re-install every file in the manifest `install` array (commands, templates, scripts, registry, and the `skill` category into `.github/skills/`) into its `dest`, overwriting in place
+- **Before Step 4** — note the command names in `.devspark/defaults/commands/`; [Project Commands](#project-commands) compares them with the new release
+- **Step 4** — Re-install every file in the manifest `install` array (commands, templates, scripts, registry, and the `skill` category into `.github/skills/`) into its `dest`, overwriting in place. Then apply [Project Commands](#project-commands)
 - **Step 7** — Retire 8.x entry points (the 8.x classes only when the installed major version is below 9; orphan managed skills on every run)
 - **Step 9.5** — Prune `.devspark/` to the manifest (root entries via `manifest.devspark_root`, files via `manifest.install`)
 - **Step 10** — Update `.devspark/VERSION` with new version and today's date
 - **Step 11 (review, advisory — never modify `.devspark.work/`)** — Report three staleness signals so the team can act:
-  - **Orphaned overrides** — any file in `.devspark.work/commands/`, `.devspark.work/{git-user}/commands/`, `.devspark.work/scripts/bash/`, or `.devspark.work/scripts/powershell/` whose matching stock default no longer exists under `.devspark/` (only `devspark.*.md` command override files mirror stock). Recommend deleting or re-pointing.
-  - **Missing/stale skills** — cross-check `.devspark/defaults/commands/devspark.*.md` against `.github/skills/devspark-*/SKILL.md`; report stock commands with no skill (re-run Step 4) and generated skills with no stock command (Step 7 orphan handling).
+  - **Orphaned overrides** — any script in `.devspark.work/scripts/bash/` or `.devspark.work/scripts/powershell/` whose matching stock script no longer exists under `.devspark/`. Recommend deleting or re-pointing. A command prompt with no stock default is a project command, not orphaned: [Project Commands](#project-commands) reports it, with no advice to delete it.
+  - **Missing/stale skills** — cross-check `.devspark/defaults/commands/devspark.*.md` against `.github/skills/devspark-*/SKILL.md`; report stock commands with no skill (re-run Step 4) and orphan skills (Step 7).
 
 **Never touch** `.devspark.work/`, `.knowledge/`, the constitution, `.gitignore`, or platform guide files (VS Code settings, etc.), except for the single confirmed action in Step 7.
 
@@ -234,7 +236,7 @@ If the installed version matches `LATEST_VERSION` but framework files are missin
 
 Execute **only** these steps in order, then skip to Step 11.7 (Initialize and Reconcile `.knowledge/`), then Step 12 (Verify & Report):
 
-- **Step 4** — Re-install every file in the manifest `install` array whose `dest` is missing or stale, overwriting in place
+- **Step 4** — Re-install every file in the manifest `install` array whose `dest` is missing or stale, overwriting in place. Then apply [Project Commands](#project-commands)
 - **Step 7** — Retire 8.x entry points (the 8.x classes only when the installed major version is below 9; orphan managed skills on every run)
 - **Step 9.5** — Prune `.devspark/` to the manifest (root entries via `manifest.devspark_root`, files via `manifest.install`)
 - **Step 10** — Re-write `.devspark/VERSION` using the current `LATEST_VERSION` and today's date
@@ -324,6 +326,27 @@ echo "Missing files: $miss"
 
 If any file is missing, re-fetch that entry before continuing. Both the PowerShell and Bash script sets are always installed (the manifest includes both), so the repository works on Windows, macOS, and Linux with no reinstall when switching machines.
 
+### Project Commands
+
+A **project command** is a prompt the team added at `.devspark.work/commands/devspark.<name>.md` whose `<name>` is not a stock command. A **stock command** is one the manifest `install` array lists with category `command`. Do not judge this by the files in `.devspark/defaults/commands/`: a retired prompt stays there until Step 9.5. If there are no project commands, skip this section.
+
+For each project command, look at `.github/skills/devspark-<name>/SKILL.md`:
+
+- **Missing**: create it in the same generated form as this agent's stock commands, with `<name>` as the command name. Where the form has a `description`, use the one from the prompt's frontmatter, quoted and escaped for the file format.
+- **Present in the generated form**: refresh it the same way.
+- **Anything else**: the team wrote or edited it, so leave it unchanged.
+
+If the prompt has no `description` in its frontmatter, report it, create nothing for it, and continue.
+
+A prompt that exists only in `.devspark.work/{git-user}/commands/` gets no entry point, because entry points are shared by everyone in the repository. If it already has one, keep it.
+
+Report project commands in their own list: created, refreshed, kept, or skipped. In Update Mode, compare the command names noted before Step 4 with the manifest, and also report:
+
+- **Name clash**: a stock command that is new in this release and has the same name as a team or personal prompt. The prompt still wins, so it hides the new stock command.
+- **Formerly stock**: a prompt whose stock command this release no longer ships. It now runs as a project command; the team decides whether to keep it.
+
+Never add, change or delete a file in `.devspark.work/` here.
+
 ---
 
 ## Step 7: Retire 8.x Entry Points
@@ -360,7 +383,7 @@ The two generated body forms, with the command name substituted:
 Also build these lists:
 
 - **Foreign skill conflicts** — every `devspark-<cmd>` skill folder Step 4 left unwritten because its `SKILL.md` lacks the generated marker. Report them as conflicts; never overwrite them.
-- **Orphan managed skills** — every `.github/skills/devspark-<name>/SKILL.md` that carries the generated marker but whose `<name>` has no entry of category `skill` in the manifest. List them for deletion.
+- **Orphan managed skills** — every `.github/skills/devspark-<name>/SKILL.md` that carries the generated marker but whose `<name>` has no entry of category `skill` in the manifest and no prompt `devspark.<name>.md` in `.devspark.work/commands/` or any `.devspark.work/{git-user}/commands/`. List them for deletion.
 - **Managed prompt recommendations** — in `.vscode/settings.json`, the `chat.promptFilesRecommendations` keys named `devspark.<cmd>` for a stock command. Remove only the managed entries; leave every user-added entry and every other setting as it is. If the object is then empty, remove it.
 
 ### 7b — Show the list and ask once
@@ -593,6 +616,7 @@ Files preserved (never touched by DevSpark):
   • .archive/          — landing place for old work products, grouped by release
 
 Retired 8.x entry points:  {N deleted | N quarantined to .devspark.work/migration/8.x-entry-points/ | N orphan skills | N conflicts | none}
+Project commands:          {N created | N refreshed | N kept | N skipped | N name clashes | N formerly stock | none}
 
 Validation:
   • Command skills   — {39 present | N conflicts reported}

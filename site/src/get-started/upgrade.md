@@ -125,6 +125,29 @@ Your customizations are not touched. `.devspark.work/commands/` (team) and `.dev
 
 Running the upgrade again lists nothing and changes nothing. The upgrade leaves no marker or flag behind.
 
+## Add your own command
+
+A team can add a command that DevSpark does not ship, such as a release-notes writer or a content review.
+
+1. Write the prompt at `.devspark.work/commands/devspark.<name>.md`. Start it with frontmatter that has a `description`:
+
+   ```markdown
+   ---
+   description: Review a draft article against our style guide.
+   ---
+
+   Review the article the user names below.
+
+   $ARGUMENTS
+   ```
+
+2. Run your agent's [quickstart](quickstart.md) again. It creates the entry point, so the command runs as `/devspark-<name>`.
+3. Commit the prompt and the entry point.
+
+Upgrades keep both. The upgrade report lists your commands separately and tells you when a new stock command has the same name as one of yours: your prompt still wins, so rename it if you want the stock one. If you delete the prompt, the next upgrade offers to remove its entry point.
+
+If your team uses several agents, run each agent's quickstart once. A prompt in `.devspark.work/{git-user}/commands/` is personal, so it does not get a shared entry point.
+
 ## After Upgrade
 
 Check that:
