@@ -16,7 +16,7 @@ This directory contains PowerShell versions of the GitHub Actions workflow scrip
 | `generate-release-notes.ps1` | Generate release notes from commits | `-NewVersion`, `-LastTag` |
 | `check-release-exists.ps1` | Check if release exists on GitHub | `-Version` |
 | `create-github-release.ps1` | Create GitHub release with packages | `-Version` |
-| `create-release-packages.ps1` | Create all agent template packages | `-Version` |
+| `eng/release/create-release-packages.ps1` | Create all agent template packages | `-Version` |
 
 ## Testing the Release Process Locally
 
@@ -54,7 +54,7 @@ This creates `release_notes.md` with your fork-specific branding.
 ### 4. Create Release Packages (Local Test)
 
 ```powershell
-.\.github\workflows\scripts\create-release-packages.ps1 `
+.\eng\release\create-release-packages.ps1 `
     -Version "v4.0.0"
 ```
 
@@ -89,7 +89,7 @@ $latestTag = git describe --tags --abbrev=0
 .\.github\workflows\scripts\check-release-exists.ps1 -Version $version
 
 # 5. Create packages (this is safe - just creates local files)
-.\.github\workflows\scripts\create-release-packages.ps1 -Version $version
+.\eng\release\create-release-packages.ps1 -Version $version
 
 # 6. Verify packages were created
 Get-ChildItem .genreleases -Filter "*$version.zip"

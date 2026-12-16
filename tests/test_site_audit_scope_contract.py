@@ -193,3 +193,76 @@ def test_powershell_pre_scan_runs_no_unapproved_audit_tool(dependency_repo: Path
     assert result.returncode == 0, result.stderr
     assert not marker.exists(), "the pre-scan must not run pip-audit before approval"
     assert json.loads(result.stdout)["packages"]["analysis"]["vulnerable"] == []
+
+
+@pytest.fixture(scope="module")
+def mixed_repo(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A repository under a folder named `build`, with one case per pre-scan rule."""
+    repo = tmp_path_factory.mktemp("site-audit-mixed") / "build" / "repo"
+    files = {
+        ".devspark/VERSION": "version: 1.2.3\ninstalled: 2026-01-02\nmethod: test\n",
+        ".github/workflows/ci.yml": "on: push\n",
+        ".knowledge/governance/constitution.md": "# C\n\n### I. Tests\n\n### II. \"Quoted\" rule\n\n**Version**: 2.1.0 | **Ratified**: 2026-01-01\n",
+        "Dockerfile": "FROM scratch\n",
+        "README.md": "# Read me\n",
+        "node_modules/dep/index.js": "ignored\n",
+        "package.json": "{}\n",
+        "pnpm-lock.yaml": "\n",
+        "pyproject.toml": "[project]\nname = 'x'\n",
+        "run.sh": "echo\n",
+        "src/big.py": "x = 1\n\n" * 300,
+        "src/secret.py": 'api_key = "abcdefghij0123456789"\npassword = "hunter22"\nresult = eval(x)\n# TODO: fix the caf\u00e9\ndebug = 1\n',
+        "src/vendor.min.js": "x\n",
+        "tests/test_app.py": "def test(): pass\n",
+    }
+    for name, text in files.items():
+        path = repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8", newline="\n")
+    subprocess.run(["git", "init", "-q"], cwd=repo, timeout=60, check=True)
+    return repo
+
+
+@pytest.fixture(scope="module")
+def mixed_scans(mixed_repo: Path) -> dict[str, dict]:
+    if not (shutil.which("pwsh") and BASH_EXE):
+        pytest.skip("both pwsh and bash are required")
+    commands = {
+        "pwsh": ["pwsh", "-NoProfile", "-File", str(POWERSHELL), "-Json"],
+        "bash": [BASH_EXE, _wsl_path(BASH), "--json"],
+    }
+    scans = {}
+    for shell, command in commands.items():
+        result = subprocess.run(command, cwd=mixed_repo, capture_output=True, timeout=180)
+        assert result.returncode == 0, result.stderr
+        scans[shell] = json.loads(result.stdout.decode("utf-8", errors="replace"))
+    return scans
+
+
+def test_both_twins_report_the_same_facts(mixed_scans: dict[str, dict]) -> None:
+    bash, pwsh = mixed_scans["bash"], mixed_scans["pwsh"]
+    assert set(bash) == set(pwsh)
+    for key in ("constitution", "devspark", "files", "metrics", "pre_scan_limits", "scope"):
+        assert bash[key] == pwsh[key], key
+    for key in ("manager", "manifest", "lockfile"):
+        assert bash["packages"][key] == pwsh["packages"][key], key
+    assert bash["patterns"]["security"] == pwsh["patterns"]["security"]
+    assert bash["patterns"]["quality"]["todo_comments_total"] == pwsh["patterns"]["quality"]["todo_comments_total"]
+
+
+def test_pre_scan_reports_the_expected_facts(mixed_scans: dict[str, dict]) -> None:
+    scan = mixed_scans["bash"]
+    assert scan["files"]["source"] == ["src/big.py", "src/secret.py"]
+    assert scan["files"]["build"] == [".github/workflows/ci.yml", "Dockerfile"]
+    assert scan["files"]["tests"] == ["tests/test_app.py"]
+    assert scan["constitution"]["version"] == "2.1.0"
+    assert scan["constitution"]["principles"] == ["I. Tests", 'II. "Quoted" rule']
+    assert scan["packages"]["lockfile"] == "pnpm-lock.yaml"
+    assert scan["metrics"]["large_files"] == [{"file": "src/big.py", "lines": 600}]
+    assert [item["type"] for item in scan["patterns"]["security"]["hardcoded_secrets"]] == ["API Key", "Password"]
+    assert scan["patterns"]["quality"]["todo_comments_total"] == 1, "debug is not a BUG marker"
+
+
+def test_pre_scan_never_prints_a_suspected_secret(mixed_scans: dict[str, dict]) -> None:
+    for shell, scan in mixed_scans.items():
+        assert "hunter22" not in json.dumps(scan), shell

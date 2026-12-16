@@ -416,8 +416,8 @@ main() {
         # Check tasks.md completion
         local tasks_path="$feature_dir/tasks.md"
         if [[ -f "$tasks_path" ]]; then
-            tasks_total=$(grep -cE '^[[:space:]]*- \[([ xX])\]' "$tasks_path" 2>/dev/null || echo "0")
-            tasks_completed=$(grep -cE '^[[:space:]]*- \[[xX]\]' "$tasks_path" 2>/dev/null || echo "0")
+            tasks_total=$(grep -cE '^[[:space:]]*- \[([ xX])\]' "$tasks_path" 2>/dev/null || true)
+            tasks_completed=$(grep -cE '^[[:space:]]*- \[[xX]\]' "$tasks_path" 2>/dev/null || true)
             tasks_incomplete=$((tasks_total - tasks_completed))
         fi
     fi

@@ -12,7 +12,8 @@ Checks implemented (see `.knowledge/governance/devspark-philosophy.md` for the f
   A. Engine divergence   -- two installed copies of the knowledge-index implementation disagree.
   B. Artifact consistency -- index.json/coverage.json stale, missing, or orphaned.
   C. Taxonomy consistency -- explicit frontmatter `type` disagrees with the taxonomy registry.
-  D. Mapping integrity    -- broken build (bad source_of_truth/appliesTo) and dangling references.
+  D. Mapping integrity    -- broken build (bad source_of_truth/appliesTo), dangling references, and
+                             appliesTo/source_of_truth paths that match nothing in the repository.
   E. Root reachability    -- a `.knowledge` directory exists on disk but no indexed node sees it.
   F. Schema/tooling       -- taxonomy-registry.json names a nodeType the schema does not allow.
 
@@ -201,6 +202,63 @@ def check_mapping_integrity(repo: Path, index: dict[str, Any]) -> list[dict[str,
     return findings
 
 
+def _repository_files(repo: Path) -> list[str]:
+    """Tracked and untracked-but-not-ignored files, or every file when `repo` is not a Git checkout."""
+    result = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        cwd=repo, check=False, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
+    )
+    if result.returncode == 0:
+        return [path for path in result.stdout.split("\0") if path and (repo / path).exists()]
+    return [path.relative_to(repo).as_posix() for path in repo.rglob("*") if path.is_file()]
+
+
+def check_mapped_paths(repo: Path, index: dict[str, Any]) -> list[dict[str, Any]]:
+    """Report `appliesTo` and `source_of_truth` claims that match nothing in the repository.
+
+    The index build already rejects a missing source on an entity layer; flat documents were not
+    checked at all. Medium severity keeps these advisory, so an upgrade cannot newly fail a
+    repository whose mappings had already gone stale.
+    """
+    findings: list[dict[str, Any]] = []
+    files: list[str] | None = None
+    for node in index.get("nodes", []):
+        rel = str(node.get("path", ""))
+        try:
+            metadata, _body = primary_engine.parse_frontmatter(repo / rel)
+        except (OSError, ValueError):
+            continue
+        for field in ("appliesTo", "source_of_truth"):
+            claims = metadata.get(field) or []
+            for claim in claims if isinstance(claims, list) else [claims]:
+                pattern = str(claim.get("path", "")) if isinstance(claim, dict) else str(claim)
+                if not pattern or "://" in pattern or (repo / pattern).exists():
+                    continue
+                if primary_engine.GLOB_CHARS_RE.search(pattern):
+                    if files is None:
+                        files = _repository_files(repo)
+                    if any(primary_engine._pattern_covers(pattern, path) for path in files):
+                        continue
+                findings.append(
+                    make_finding(
+                        category="missing-mapping",
+                        severity="medium",
+                        confidence="high",
+                        subject=f"{node['id']}:{pattern}",
+                        summary=f"'{node['id']}' maps to '{pattern}' in {field}, which matches nothing in the repository.",
+                        evidence=[
+                            {"type": "knowledge-node", "id": node["id"], "path": rel},
+                            {"type": "missing-path", "field": field, "pattern": pattern},
+                        ],
+                        recommendation="Point the claim at the file's current location, or remove it if the file is gone.",
+                        changes_authoritative_truth=False,
+                        source="knowledge-integrity",
+                        id_parts=("missing-mapping", str(node["id"]), field, pattern),
+                    )
+                )
+    return findings
+
+
 def check_build_failure(repo: Path, error: ValueError) -> list[dict[str, Any]]:
     return [
         make_finding(
@@ -278,6 +336,7 @@ def run_all_checks(repo: Path) -> dict[str, Any]:
 
     findings.extend(check_taxonomy_consistency(repo, index))
     findings.extend(check_mapping_integrity(repo, index))
+    findings.extend(check_mapped_paths(repo, index))
     findings.extend(check_root_reachability(repo, index))
     return {"index_build_ok": True, "findings": findings}
 

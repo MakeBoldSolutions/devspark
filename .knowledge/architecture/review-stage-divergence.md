@@ -67,7 +67,7 @@ business logic:
 | Command              | Verdict | Notes |
 |----------------------|---------|-------|
 | `address-pr-review`  | Sufficient | Skill points to `templates/commands/address-pr-review.md`; commit-isolation prose remains in the canonical command file. |
-| `commit-audit`       | Sufficient | Skill points to canonical file; commit-mining logic is owned by `scripts/*/commit-audit-context.*`. |
+| `commit-audit`       | Sufficient | Skill points to canonical file; commit-mining logic is owned by `scripts/*/commit-audit.*`. |
 
 No command requires bespoke prose duplicated in a skill. Consumer skills resolve the canonical command
 body through the existing three-tier override chain.

@@ -127,6 +127,13 @@ def test_toml_entry_points_parse_and_keep_the_template_description(package_build
             assert entry["description"] == expected, name
 
 
+def test_github_release_uses_the_tested_packager() -> None:
+    """The published packages must come from the script these tests build with, not a copy of it."""
+    workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert "bash eng/release/create-release-packages.sh" in workflow
+    assert not list((ROOT / ".github").rglob("create-release-packages.*"))
+
+
 def test_manifest_installed_and_package_installed_skills_are_byte_identical(package_build, install_index) -> None:
     skill_rows = [(s, d) for s, d, c in install_index.rows if c == SKILL_CATEGORY]
     assert skill_rows, "no skill entries published"

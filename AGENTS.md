@@ -2,56 +2,30 @@
 
 <!-- DevSpark — © 2026 Make Bold Solutions. Source: https://dev.makeboldspark.com -->
 
-Auto-generated from all feature plans. Last updated: 2026-07-26
-
 ## Active Technologies
 
-- Markdown; Python 3.11+ for existing validation and tests; PowerShell 7+ and Bash 4+ where scripts are changed + Existing repository scripts, PyYAML, pytest, and JSON Schema tooling; no new dependencies (009-spec-lean-shift-left)
-- Repository files only (009-spec-lean-shift-left)
-- PowerShell 7+ and Bash 4+ (Git Bash at `C:\Program Files\Git\bin\bash.exe` for Bash twins on Windows) for scripts and packagers; Python 3.11+ for tests (`.venv\Scripts\python.exe` with `PYTHONPATH=src`); Markdown with YAML frontmatter for commands, contracts and docs. + existing only: `jq`, `zip`, PyYAML, `jsonschema`, pytest, ruff, docfx (local tool), `npx --yes markdownlint-cli2@0.20.0`. No new package. (008-spec-agent-skills-distribution)
-- Files only. One new committed generated tree (`templates/consumer-skills/`), one new manifest category, one new registry field (`skills_dir`). No state store, no version-stamp field. (008-spec-agent-skills-distribution)
-- Python 3.11+ (`judge.py`, tests), PowerShell 7+, Bash 4+ (Git Bash on Windows for twin tests) + PyYAML (already used by `judge.py`), `jq` (already required by the Bash `next` script); no new package (006-spec-planning-edge-freshness)
-- Files only (one plan frontmatter field; no state store) (006-spec-planning-edge-freshness)
-- Python 3.11+ (tests), PowerShell 7+, Bash 4+ (Git Bash on Windows for twin tests) + PyYAML (already used by `judge.py`), existing `common.*` helpers; no new package (005-spec-knowledge-consumption)
-- Files only (`knowledge/feature.md` links) (005-spec-knowledge-consumption)
-- Python 3.11+, PowerShell 7+, Bash 4+ (Git Bash on Windows for twin tests) + PyYAML (already used by `judge.py`), existing `common.*` helpers; no new package (005-spec-knowledge-consumption)
-- Files only (`plan.md` frontmatter field, `knowledge/feature.md` links) (005-spec-knowledge-consumption)
-- Markdown command and contract templates; Python 3.11+ for the contract test + pytest (existing); no new package (004-spec-qa-acceptance-planning)
-- Files only (004-spec-qa-acceptance-planning)
-- Python 3.11+, PowerShell 7+, Bash 4+ + Python standard library (`hashlib`, `tokenize`, `pathlib`, `subprocess`, `tempfile`, `json`), PyYAML, existing shared shell helpers; no new package (002-spec-knowledge-drift-detection)
-- YAML frontmatter, generated JSON reports, and canonical baseline byte files under `.knowledge/evidence/source-baselines/` (002-spec-knowledge-drift-detection)
-- PowerShell 7+ and Bash 4+ for helpers; Markdown with YAML frontmatter for command templates; Python 3.11+ for contract tests + Azure CLI (`az`) with the `azure-devops` extension; `jq` for the Bash helper; existing `scripts/{powershell,bash}/common.*` and `platform.*`; no new Python packages (001-spec-azdo-work-tracking)
-- Filesystem only — `.devspark.work/devspark.json` for configuration and the temporary feature record under `.devspark.work/specs/<feature>/` for the linkage record. No database. (001-spec-azdo-work-tracking)
-- PowerShell 7+ and Bash (dual-language scripts, Principle VI parity); Python + Existing shared helpers `scripts/{powershell,bash}/common.*` (003-spec-agent-knowledge-ontology)
-- Filesystem only — markdown with YAML frontmatter (knowledge nodes), JSON Schema (003-spec-agent-knowledge-ontology)
-
-- PowerShell 7+ and Bash (existing dual-script convention); Python 3.11+ for the test suite that asserts script contract parity + existing shared helpers `scripts/{powershell,bash}/common.*`; no new external packages (005-spec-okf-knowledge-docs)
-- filesystem — markdown files with YAML frontmatter under `.devspark.work/specs/<feature>/knowledge/`; N/A for a database (005-spec-okf-knowledge-docs)
-
-- PowerShell 7+ and Bash (dual-language scripts); Python 3.11+ for the test suite + `git`; existing shared helpers in `scripts/{powershell,bash}/common.*`; reused functions `ConvertTo-CleanBranchName`, collision-guard logic (001-unified-new-branch)
+- Markdown with YAML frontmatter for commands, contracts and docs
+- PowerShell 7+ and Bash for paired scripts, with Git Bash for the Bash scripts on Windows
+- Python 3.11+ for shared engines and tests (PyYAML, `jsonschema`, pytest, ruff)
+- `jq` and `zip` for the Bash scripts and the release packager
 
 ## Project Structure
 
 ```text
-src/
-tests/
+templates/commands/   Stock command prompts
+scripts/              Python engines, plus paired bash/ and powershell/ scripts
+eng/                  Release packager, skill generator and site tooling
+quickstart/           Install, upgrade and repair prompts
+tests/                Contract tests
+.knowledge/           Current project truth
 ```
 
 ## Commands
 
-cd src; pytest; ruff check .
-
-## Code Style
-
-PowerShell 7+ and Bash (dual-language scripts); Python 3.11+ for the test suite: Follow standard conventions
-
-## Recent Changes
-
-- 009-spec-lean-shift-left: Added Markdown; Python 3.11+ for existing validation and tests; PowerShell 7+ and Bash 4+ where scripts are changed + Existing repository scripts, PyYAML, pytest, and JSON Schema tooling; no new dependencies
-
-- 008-spec-agent-skills-distribution: Added PowerShell 7+ and Bash 4+ (Git Bash at `C:\Program Files\Git\bin\bash.exe` for Bash twins on Windows) for scripts and packagers; Python 3.11+ for tests (`.venv\Scripts\python.exe` with `PYTHONPATH=src`); Markdown with YAML frontmatter for commands, contracts and docs. + existing only: `jq`, `zip`, PyYAML, `jsonschema`, pytest, ruff, docfx (local tool), `npx --yes markdownlint-cli2@0.20.0`. No new package.
-
-- 006-spec-planning-edge-freshness: Added Python 3.11+ (`judge.py`, tests), PowerShell 7+, Bash 4+ (Git Bash on Windows for twin tests) + PyYAML (already used by `judge.py`), `jq` (already required by the Bash `next` script); no new package
+```bash
+pytest tests/ -q -n auto --dist loadgroup
+npx --yes markdownlint-cli2@0.20.0 "**/*.md"
+```
 
 <!-- MANUAL ADDITIONS START -->
 
@@ -92,7 +66,6 @@ wrong edit — it is a verification loop that burns minutes proving something al
 
 ## Running Things In This Repo
 
-- Python is `.venv\Scripts\python.exe`, and pytest needs `$env:PYTHONPATH="src"`.
 - The `bash` on PATH is WSL and cannot see `jq`. Run Bash twins with Git Bash at
   `C:\Program Files\Git\bin\bash.exe`.
 - This pwsh session echoes late. Prefer single-line `;`-joined commands, and confirm a result with
@@ -218,10 +191,6 @@ The `/devspark-personalize` command creates per-user prompt overrides:
 
 ---
 
-## General practices
-
-- Any changes to `__init__.py` for the DevSpark CLI require a version rev in `pyproject.toml` and addition of entries to `CHANGELOG.md`.
-
 ## Lightweight Workflow Commands
 
 These commands support the Adaptive System Life Cycle Development (ASLCD) approach, providing right-sized processes for tasks of varying complexity.
@@ -328,11 +297,11 @@ See `templates/commands/pr-review.md` for the canonical template.
 
 ## Adding New Agent Support
 
-This section explains how to add support for new AI agents/assistants to the DevSpark CLI. Use this guide as a reference when integrating new AI tools into the Spec-Driven Development workflow.
+This section explains how to add support for a new AI agent or assistant.
 
 ### Overview
 
-Specify supports multiple AI agents by generating agent-specific command files and directory structures when initializing projects. Each agent has its own conventions for:
+DevSpark supports multiple AI agents through agent-specific entry points, which the quickstart and the release packager both create. Each agent has its own conventions for:
 
 - **Command file formats** (Markdown, TOML, etc.)
 - **Directory structures** (`.claude/commands/`, `.windsurf/workflows/`, etc.)
@@ -372,7 +341,7 @@ Follow these steps to add a new agent (using a hypothetical new agent as an exam
 
 **IMPORTANT**: Use the actual CLI tool name as the key, not a shortened version.
 
-Add the new agent to `agents-registry.json`. This is the single source of truth for CLI setup, release packaging, and context generation:
+Add the new agent to `agents-registry.json`. This is the single source of truth for installation, release packaging, and context generation, and no script keeps its own agent list:
 
 ```json
 {
@@ -390,7 +359,7 @@ Add the new agent to `agents-registry.json`. This is the single source of truth 
 }
 ```
 
-**Key Design Principle**: The dictionary key should match the actual executable name that users install. For example:
+**Key Design Principle**: The key should match the actual executable name that users install. For example:
 
 - ✅ Use `"cursor-agent"` because the CLI tool is literally called `cursor-agent`
 - ❌ Don't use `"cursor"` as a shortcut if the tool is `cursor-agent`
@@ -401,211 +370,31 @@ This eliminates the need for special-case mappings throughout the codebase.
 
 - `name`: Human-readable display name shown to users
 - `folder`: Directory where agent-specific files are stored (relative to project root)
-- `install_url`: Installation documentation URL (set to `None` for IDE-based agents)
-- `requires_cli`: Whether the agent requires a CLI tool check during initialization
+- `context_file`: File the agent reads for project guidance
+- `install_url`: Installation documentation URL (`null` for IDE-based agents)
+- `requires_cli`: Whether the agent needs its own command-line tool installed
+- `release`: Where entry points go, their file extension and their argument placeholder. Agents with
+  native skills use `skills_dir` instead.
 
-#### 2. Update CLI Help Text
+The entry must satisfy `templates/agents-registry.schema.json`; check it with
+`python eng/release/validate_agents_registry.py`.
 
-Update the `--ai` parameter help text in the `init()` command to include the new agent:
+#### 2. Add the quickstart
 
-```python
-ai_assistant: str = typer.Option(None, "--ai", help="AI assistant to use: claude, gemini, copilot, cursor-agent, qwen, opencode, codex, windsurf, kilocode, auggie, codebuddy, new-agent-cli, or q"),
-```
+Add `quickstart/devspark_quickstart_<agent>.md`, following an existing quickstart for an agent with
+the same file format. It is the only install, upgrade and repair path.
 
-Also update any function docstrings, examples, and error messages that list available agents.
+#### 3. Update the documentation
 
-#### 3. Update README Documentation
+Add the agent to the table above and to the supported agents section of `README.md`.
 
-Update the **Supported AI Agents** section in `README.md` to include the new agent:
-
-- Add the new agent to the table with appropriate support level (Full/Partial)
-- Include the agent's official website link
-- Add any relevant notes about the agent's implementation
-- Ensure the table formatting remains aligned and consistent
-
-#### 4. Update Release Package Script
-
-Modify `eng/release/create-release-packages.sh`:
-
-##### Add to ALL_AGENTS array
+#### 4. Build and check a package
 
 ```bash
-ALL_AGENTS=(claude gemini copilot cursor-agent qwen opencode windsurf q)
+AGENTS=new-agent-cli bash eng/release/create-release-packages.sh v0.0.0
 ```
 
-##### Add case statement for directory structure
-
-```bash
-case $agent in
-  # ... existing cases ...
-  windsurf)
-    mkdir -p "$base_dir/.windsurf/workflows"
-    generate_commands windsurf md "\$ARGUMENTS" "$base_dir/.windsurf/workflows" "$script" ;;
-esac
-```
-
-#### 5. Update Agent Context Scripts
-
-##### Bash script (`scripts/bash/update-agent-context.sh`)
-
-Add file variable:
-
-```bash
-WINDSURF_FILE="$REPO_ROOT/.windsurf/rules/devspark-rules.md"
-```
-
-Add to case statement:
-
-```bash
-case "$AGENT_TYPE" in
-  # ... existing cases ...
-  windsurf) update_agent_file "$WINDSURF_FILE" "Windsurf" ;;
-  "")
-    # ... existing checks ...
-    [ -f "$WINDSURF_FILE" ] && update_agent_file "$WINDSURF_FILE" "Windsurf";
-    # Update default creation condition
-    ;;
-esac
-```
-
-##### PowerShell script (`scripts/powershell/update-agent-context.ps1`)
-
-Add file variable:
-
-```powershell
-$windsurfFile = Join-Path $repoRoot '.windsurf/rules/devspark-rules.md'
-```
-
-Add to switch statement:
-
-```powershell
-switch ($AgentType) {
-    # ... existing cases ...
-    'windsurf' { Update-AgentFile $windsurfFile 'Windsurf' }
-    '' {
-        foreach ($pair in @(
-            # ... existing pairs ...
-            @{file=$windsurfFile; name='Windsurf'}
-        )) {
-            if (Test-Path $pair.file) { Update-AgentFile $pair.file $pair.name }
-        }
-        # Update default creation condition
-    }
-}
-```
-
-#### 6. Update CLI Tool Checks (Optional)
-
-For agents that require CLI tools, add checks in the `check()` command and agent validation:
-
-```python
-# In check() command
-tracker.add("windsurf", "Windsurf IDE (optional)")
-windsurf_ok = check_tool_for_tracker("windsurf", "https://windsurf.com/", tracker)
-
-# In init validation (only if CLI tool required)
-elif selected_ai == "windsurf":
-    if not check_tool("windsurf", "Install from: https://windsurf.com/"):
-        console.print("[red]Error:[/red] Windsurf CLI is required for Windsurf projects")
-        agent_tool_missing = True
-```
-
-**Note**: CLI tool checks are now handled automatically based on the `requires_cli` field in AGENT_CONFIG. No additional code changes needed in the `check()` or `init()` commands - they automatically loop through AGENT_CONFIG and check tools as needed.
-
-## Important Design Decisions
-
-### Using Actual CLI Tool Names as Keys
-
-**CRITICAL**: When adding a new agent to AGENT_CONFIG, always use the **actual executable name** as the dictionary key, not a shortened or convenient version.
-
-**Why this matters:**
-
-- The `check_tool()` function uses `shutil.which(tool)` to find executables in the system PATH
-- If the key doesn't match the actual CLI tool name, you'll need special-case mappings throughout the codebase
-- This creates unnecessary complexity and maintenance burden
-
-**Example - The Cursor Lesson:**
-
-❌ **Wrong approach** (requires special-case mapping):
-
-```python
-AGENT_CONFIG = {
-    "cursor": {  # Shorthand that doesn't match the actual tool
-        "name": "Cursor",
-        # ...
-    }
-}
-
-# Then you need special cases everywhere:
-cli_tool = agent_key
-if agent_key == "cursor":
-    cli_tool = "cursor-agent"  # Map to the real tool name
-```
-
-✅ **Correct approach** (no mapping needed):
-
-```python
-AGENT_CONFIG = {
-    "cursor-agent": {  # Matches the actual executable name
-        "name": "Cursor",
-        # ...
-    }
-}
-
-# No special cases needed - just use agent_key directly!
-```
-
-**Benefits of this approach:**
-
-- Eliminates special-case logic scattered throughout the codebase
-- Makes the code more maintainable and easier to understand
-- Reduces the chance of bugs when adding new agents
-- Tool checking "just works" without additional mappings
-
-#### 7. Update Devcontainer files (Optional)
-
-For agents that have VS Code extensions or require CLI installation, update the devcontainer configuration files:
-
-##### VS Code Extension-based Agents
-
-For agents available as VS Code extensions, add them to `.devcontainer/devcontainer.json`:
-
-```json
-{
-  "customizations": {
-    "vscode": {
-      "extensions": [
-        // ... existing extensions ...
-        // [New Agent Name]
-        "[New Agent Extension ID]"
-      ]
-    }
-  }
-}
-```
-
-##### CLI-based Agents
-
-For agents that require CLI tools, add installation commands to `.devcontainer/post-create.sh`:
-
-```bash
-#!/bin/bash
-
-# Existing installations...
-
-echo -e "\n🤖 Installing [New Agent Name] CLI..."
-# run_command "npm install -g [agent-cli-package]@latest" # Example for node-based CLI
-# or other installation instructions (must be non-interactive and compatible with Linux Debian "Trixie" or later)...
-echo "✅ Done"
-
-```
-
-**Quick Tips:**
-
-- **Extension-based agents**: Add to the `extensions` array in `devcontainer.json`
-- **CLI-based agents**: Add installation scripts to `post-create.sh`
-- **Hybrid agents**: May require both extension and CLI installation
-- **Test thoroughly**: Ensure installations work in the devcontainer environment
+The packager reads the registry, so it needs no edit unless the agent introduces a new file format.
 
 ## Agent Categories
 
@@ -700,7 +489,7 @@ Different agents use different argument placeholders:
 
 ## Common Pitfalls
 
-1. **Using shorthand keys instead of actual CLI tool names**: Always use the actual executable name as the AGENT_CONFIG key (e.g., `"cursor-agent"` not `"cursor"`). This prevents the need for special-case mappings throughout the codebase.
+1. **Using shorthand keys instead of actual CLI tool names**: Always use the actual executable name as the registry key (e.g., `"cursor-agent"` not `"cursor"`). This prevents the need for special-case mappings throughout the codebase.
 2. **Forgetting update scripts**: Both bash and PowerShell scripts must be updated when adding new agents.
 3. **Incorrect `requires_cli` value**: Set to `True` only for agents that actually have CLI tools to check; set to `False` for IDE-based agents.
 4. **Wrong argument format**: Use correct placeholder format for each agent type (`$ARGUMENTS` for Markdown, `{{args}}` for TOML).
@@ -715,7 +504,7 @@ When adding new agents:
 - Ensure compatibility with the Spec-Driven Development process
 - Document any special requirements or limitations
 - Update this guide with lessons learned
-- Verify the actual CLI tool name before adding to AGENT_CONFIG
+- Verify the actual CLI tool name before adding it to `agents-registry.json`
 
 ---
 
