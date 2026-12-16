@@ -115,8 +115,8 @@ with zero errors against the project `.markdownlint-cli2.jsonc` configuration.
 **MUST requirements:**
 
 - Every markdown file merged to the default branch MUST produce zero markdownlint errors.
-- The CI lint gate (the markdownlint step in `azure-pipelines.yml`) MUST run on every build and
-  MUST be required-to-pass before merge.
+- The CI lint gate (the `markdownlint` job in `.github/workflows/lint.yml`) MUST run on every build
+  and MUST be required-to-pass before merge.
 - Every path excluded via the `ignores` block in `.markdownlint-cli2.jsonc` MUST carry an inline
   rationale comment (e.g., `// runtime artifacts — gitignored, not committed`).
 - New `ignores` entries MUST be introduced in the same PR that introduces the excluded path pattern,
@@ -250,7 +250,7 @@ affected workflows or repositories.
 - [Engineering Manifesto and Philosophy](devspark-philosophy.md)
 - [Prompt Mapping](devspark-prompt-mapping.md)
 
-**Version**: 1.8.0 | **Ratified**: 2026-04-06 | **Last Amended**: 2026-10-11
+**Version**: 1.8.1 | **Ratified**: 2026-04-06 | **Last Amended**: 2026-12-15
 
 > **Proposed alignment, pending the approval required by Governance:** the Delta-centered
 > assurance wording above is supplied for ratification; replacing a repository file alone does

@@ -1,6 +1,6 @@
 ---
 document: severity-registry
-constitution_version: "1.8.0"
+constitution_version: "1.8.1"
 last_updated: "2026-10-15"
 authoritative_source: .knowledge/governance/constitution.md
 ---
