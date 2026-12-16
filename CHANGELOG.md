@@ -9,6 +9,30 @@ All notable changes to DevSpark are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [9.11.0] - 2026-12-15
+
+### Added
+
+- Project commands. A team prompt at `.devspark.work/commands/devspark.<name>.md` with no stock command
+  of that name gets an entry point during install, Update and Repair, so it runs as `/devspark-<name>`.
+  An entry point the team wrote or edited is left unchanged, and a prompt with no `description` is
+  reported and skipped.
+- At the current version, a project command with no entry point starts Repair. Previously the
+  quickstart reported nothing to update.
+- Update reports a team or personal prompt that hides a newly added stock command, and one whose
+  stock command was retired.
+
+### Fixed
+
+- The quickstarts no longer report a team's own command as an orphaned override or recommend deleting it.
+- The upgrade no longer lists a project command's entry point for deletion. An entry point is an orphan
+  only when its name has neither a stock command nor a team or personal prompt.
+
+### Upgrade Notes
+
+- Run your agent's quickstart in Update Mode. No migration is needed. Entry points for existing project
+  commands are created in the same run; review and commit them.
+
 ## [9.10.3] - 2026-12-13
 
 ### Changed

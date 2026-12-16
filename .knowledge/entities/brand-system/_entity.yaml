@@ -17,3 +17,15 @@ evidence:
   verified_by: inspection
   test_attempted: true
   fallback_reason: Brand assets are binary/design files that require visual inspection.
+coverage_overrides:
+- layer: business
+  justification: >-
+    The entity holds design assets and tokens and implements no business rules. Usage guidance for the
+    assets is in the brand guides stored beside them.
+- layer: integration
+  justification: >-
+    The assets are static files with no external boundary. The documentation site publishes its own
+    copies, which the product-documentation entity describes.
+- layer: operations
+  justification: >-
+    Nothing in this entity runs or is deployed, so there is no operating procedure to describe.

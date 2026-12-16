@@ -2,6 +2,15 @@
 
 Full per-version detail is in the [CHANGELOG](https://github.com/MakeBoldSolutions/devspark/blob/main/CHANGELOG.md). This page summarizes the current line. To adopt a release, run your agent's [quickstart](get-started/quickstart.md) in Update Mode; see [Upgrade](get-started/upgrade.md).
 
+## 9.11.0: 2026-12-15
+
+**Your team's own commands survive upgrades.** No migration is needed.
+
+- **Add a command.** Write a prompt at `.devspark.work/commands/devspark.<name>.md`, run your agent's quickstart, and use it as `/devspark-<name>`. See [Add your own command](get-started/upgrade.md#add-your-own-command).
+- **Safe upgrades.** An upgrade no longer offers to delete a team command's entry point or calls its prompt an orphan. Entry points you edited are left alone.
+- **Clear reports.** Update tells you when your prompt hides a new stock command, or when the stock command it was based on has been retired.
+- **Upgrade.** Run your agent's quickstart in Update Mode.
+
 ## 9.10.3: 2026-12-13
 
 **Faster pull request and next-step checks.** No migration is needed.

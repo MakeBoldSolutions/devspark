@@ -3,11 +3,14 @@ id: distribution-and-update-model
 type: architecture
 title: "Distribution and Update Model"
 appliesTo:
-  - azure-pipelines.yml
+  - .github/workflows/docs.yml
+  - .github/workflows/release.yml
+  - eng/site/build-distribution.py
   - eng/release/create-release-packages.sh
   - eng/release/create-release-packages.ps1
   - agents-registry.json
-  - templates/agents-registry.schema.json  - quickstart/devspark_quickstart_copilot.md
+  - templates/agents-registry.schema.json
+  - quickstart/devspark_quickstart_copilot.md
 ---
 
 <!-- DevSpark — © 2026 Make Bold Solutions. Source: https://dev.makeboldspark.com -->
@@ -16,13 +19,17 @@ appliesTo:
 # Distribution and Update Model
 
 DevSpark files never move directly from this source repository to a target repository. A
-single Azure Pipeline publishes everything to one Azure Static Web App, and a target repo's
-quickstart guide (or a downloaded zip) pulls from that published surface.
+single GitHub Actions workflow publishes everything to one GitHub Pages site,
+`https://dev.makeboldspark.com`, and a target repo's quickstart guide (or a downloaded zip) pulls from
+that published surface.
 
-## Publish pipeline (this repo → Static Web App)
+## Publish workflow (this repo → GitHub Pages)
 
-`azure-pipelines.yml` (see `README.md`/`ROOTS` conventions) triggers on every push to `main` **and**
-on every `v*` tag — not tag pushes only. After test/lint/drift gates pass it:
+`.github/workflows/docs.yml` runs on each push to `main` that changes a published input: `site/`,
+`templates/`, `scripts/`, `quickstart/`, `eng/`, `.knowledge/governance/`, `agents-registry.json`,
+`pyproject.toml`, `.devspark/VERSION`, or the workflow itself. It can also be started by hand, and it
+does not run on tags. Tests and lint run in separate workflows and do not hold this one back, so a
+change must be verified before it reaches `main`. The workflow builds the DocFX site, then:
 
 1. Runs `eng/release/create-release-packages.sh <version>` to build one template zip per
    AI-agent/script-type combination under `.genreleases/`, using `agents-registry.json` as the
@@ -35,40 +42,37 @@ on every `v*` tag — not tag pushes only. After test/lint/drift gates pass it:
    `devspark-<command>.<ext>` entry points whose resolution data paths stay dotted
    (`devspark.<command>.md`). The two `release` forms are mutually exclusive and no agent receives
    both.
-2. Assembles the Static Web App payload with three sections: `/` (DocFX site), `/dist/{version}/`
-   (the zips + `manifest.json`), and `/raw/` (the raw `templates/`, `scripts/`, `quickstart/`,
-   `agents-registry.json` trees, served as individual files for prompt-first fetch).
-3. Generates `manifest.json`'s `install` array via `build_install_index()`, which walks the same
+2. Runs `eng/site/build-distribution.py` to add the distribution to the built site, which then has three
+   sections: `/` (DocFX site), `/dist/` (`manifest.json`, with the zips under `v{version}/`), and `/raw/`
+   (the raw `templates/`, `scripts/`, `quickstart/`, `agents-registry.json` trees, served as individual
+   files for prompt-first fetch).
+3. Generates `manifest.json`'s `install` array in the same script, which walks the same
    `templates/commands/*.md`, `templates/consumer-skills/*/SKILL.md`, `templates/**`, and
    `scripts/**` trees to produce `{source, dest, category}` entries. The closed category set is
    `command`, `skill`, `template`, `script` and `registry`; `skill` entries land at
    `.github/skills/devspark-<command>/SKILL.md`, and `consumer-skills/` is never mapped under
    `.devspark/templates`. This is the single source of truth both the zip packaging and the
    prompt-first quickstart flow are generated from, so they cannot drift apart.
-4. Deploys the assembled payload via `AzureStaticWebApp@0`, **conditioned on the build not being a
-   tag-triggered run** — a tag build skips the deploy step because the same commit's `main` push
-   already deployed identical content; the tag only exists to pin a version number.
+4. Deploys the result to GitHub Pages.
+
+`.github/workflows/release.yml` is separate. It runs on every push to `main`, runs the lint and test
+workflows, and then creates the tag and GitHub release only when the version in `.devspark/VERSION` is
+not tagged yet. `azure-pipelines.yml` defines an equivalent build for an Azure Static Web App. It does not
+publish `dev.makeboldspark.com`.
 
 ### Version resolution and "is the zip release-gated?"
 
-The version used for a given build is **not tied to whether a tag exists**:
+The published version is read from `pyproject.toml`, and is **not tied to whether a tag exists**. A
+merge to `main` that changes a published input, even one with no version bump, CHANGELOG entry or tag,
+rebuilds and redeploys `dist/v{version}/*.zip` and the `raw/` tree. If the version has not changed since
+the last publish, this **replaces the zips at that same version path** with the new content. A small
+script fix merged to `main` therefore reaches the published surface, and any quickstart run that
+refetches files, without a formal `/devspark-release`.
 
-- If the triggering ref is `refs/tags/vX.Y.Z`, that tag is the version.
-- Otherwise (an ordinary push to `main`), the version is read straight from `pyproject.toml`'s
-  current `version` field.
+Each deployment replaces the whole site, and the manifest lists only the current version. The GitHub
+release attached to a tag is the permanent copy of a version's zips.
 
-Because the package-build and manifest-assembly steps run unconditionally on **every** triggering
-push (not only tag pushes), and the deploy step's only exclusion is tag-triggered runs, a plain
-merge to `main` — even one with no version bump, no CHANGELOG entry, and no tag — rebuilds and
-redeploys `dist/{current-pyproject-version}/*.zip` and the `raw/` tree with whatever is on `main`
-right now. If `pyproject.toml`'s version hasn't changed since the last publish, this **overwrites
-the existing zip at that same version path** with the new content. A small script fix merged to
-`main` therefore reaches the published surface (and any `--force`-refetching quickstart run) on the
-very next pipeline run, independent of the formal `/devspark-release` versioning ceremony. Tagging
-a release is what gives that specific point-in-time build a stable, permanent version number and
-entry in `manifest.json`'s `versions` history — it is not what causes the publish to happen.
-
-## Install/upgrade paths (Static Web App → target repo)
+## Install/upgrade paths (GitHub Pages → target repo)
 
 - **Prompt-first (primary).** The target repo's agent runs its quickstart guide, which fetches
   `manifest.json` (cache-busted, never via a webpage-fetch tool — the site aggressively caches),

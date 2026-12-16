@@ -1,3 +1,15 @@
 id: product-documentation
 type: subsystem
 owner: DevSpark Maintainers
+coverage_overrides:
+  - layer: business
+    justification: >-
+      The site explains DevSpark behavior that is defined elsewhere and owns no business rules.
+  - layer: integration
+    justification: >-
+      The published surface that quickstarts read (the manifest, raw files and archives) is described
+      by the distribution and update model in the architecture folder.
+  - layer: operations
+    justification: >-
+      Building and publishing the site is one automated workflow, described by the distribution and
+      update model in the architecture folder.
