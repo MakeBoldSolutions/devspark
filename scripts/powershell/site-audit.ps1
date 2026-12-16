@@ -142,16 +142,18 @@ function Get-FileCategories {
                      'dist', 'build', 'bin', 'obj', '.next', 'coverage', '.pytest_cache',
                      '.mypy_cache', '.tox', 'eggs', '.egg-info', '.genreleases', '.devspark.work', '.archive')
 
-    $excludePattern = '(^|[/\\])(' + (($excludeDirs | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')([/\\]|$)'
+    $excludePattern = '(^|[/\\])(' + (($excludeDirs | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')[/\\]'
 
     # Get all files, excluding common directories
-    $allFiles = Get-ChildItem -Path $RepoRoot -Recurse -File -Force -ErrorAction SilentlyContinue |
-        Where-Object { $_.FullName -notmatch $excludePattern }
+    # Match the path inside the repository only: a checkout under a folder named `build` is not excluded.
+    $relativePaths = [string[]]@(Get-ChildItem -Path $RepoRoot -Recurse -File -Force -ErrorAction SilentlyContinue |
+        ForEach-Object { $_.FullName.Substring($RepoRoot.Length + 1).Replace('\', '/') } |
+        Where-Object { $_ -notmatch $excludePattern })
+    [Array]::Sort($relativePaths, [StringComparer]::Ordinal)
 
-    foreach ($file in $allFiles) {
-        $relativePath = $file.FullName.Substring($RepoRoot.Length + 1).Replace('\', '/')
-        $ext = $file.Extension.ToLower()
-        $name = $file.Name.ToLower()
+    foreach ($relativePath in $relativePaths) {
+        $name = ($relativePath -split '/')[-1].ToLower()
+        $ext = [System.IO.Path]::GetExtension($name)
 
         # Skip minified files
         if ($name -match '\.min\.(js|css)$' -or $ext -eq '.map') { continue }
@@ -292,7 +294,9 @@ function Get-PackageInfo {
     }
 
     # Detect .NET
-    $csprojFiles = Get-ChildItem -Path $RepoRoot -Filter '*.csproj' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+    $csprojFiles = Get-ChildItem -Path $RepoRoot -Filter '*.csproj' -Recurse -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName.Substring($RepoRoot.Length) -notmatch '[/\\](node_modules|\.git|bin|obj|\.devspark\.work|\.archive)[/\\]' } |
+        Select-Object -First 1
     if ($csprojFiles) {
         $packages.manager = 'nuget'
         $packages.manifest = $csprojFiles.Name
@@ -369,7 +373,8 @@ function Get-CodeMetrics {
         if (-not (Test-Path $fullPath)) { continue }
 
         $ext = [System.IO.Path]::GetExtension($relPath).ToLower()
-        $lineCount = (Get-Content $fullPath -ErrorAction SilentlyContinue | Measure-Object -Line).Lines
+        # Measure-Object -Line skips blank lines, so count the lines directly.
+        $lineCount = @(Get-Content $fullPath -ErrorAction SilentlyContinue).Count
 
         $metrics.total_lines += $lineCount
 
@@ -414,11 +419,6 @@ function Get-PatternDetection {
         }
         quality = @{
             todo_comments = @()
-            long_functions = @()
-            deep_nesting = @()
-        }
-        unused = @{
-            potential_dead_code = @()
         }
     }
 
@@ -443,7 +443,7 @@ function Get-PatternDetection {
         @{ name = 'SQL Injection'; pattern = '(?i)(execute|query)\s*\(\s*[''"].*\s*\+\s*' }
     )
 
-    $todoPattern = '(?i)(TODO|FIXME|HACK|XXX|BUG)[\s:]+(.+)$'
+    $todoPattern = '(?i)\b(TODO|FIXME|HACK|XXX|BUG)[\s:]+([^\s:].*)$'
 
     $fileLimit = 100  # Limit files to scan for performance
     $scannedCount = 0
@@ -469,8 +469,7 @@ function Get-PatternDetection {
                         $patterns.security.hardcoded_secrets += @{
                             file = $relPath
                             line = $lineNum
-                            type = $sp.name
-                            snippet = $line.Trim().Substring(0, [Math]::Min(80, $line.Trim().Length))
+                            type = $sp.name  # location only: never print the matched text
                         }
                         break
                     }
@@ -567,13 +566,13 @@ function Get-ConstitutionInfo {
         $content = Get-Content $constitutionPath -Raw -ErrorAction SilentlyContinue
 
         # Extract principles (look for ### headers under Core Principles)
-        $principleMatches = [regex]::Matches($content, '###\s+(.+?)[\r\n]')
+        $principleMatches = [regex]::Matches($content, '(?m)^###\s+(.+)$')
         foreach ($match in $principleMatches) {
             $info.principles += $match.Groups[1].Value.Trim()
         }
 
         # Extract version
-        if ($content -match '\*\*Version\*\*:\s*([^\|]+)') {
+        if ($content -match '\*\*Version\*\*:\s*([^\s|]+)') {
             $info.version = $matches[1].Trim()
         }
     }
@@ -587,11 +586,9 @@ function Get-SampledItems {
         [int]$Limit
     )
 
-    if (-not $Items) {
-        return @()
-    }
-
-    return @($Items | Select-Object -First $Limit)
+    # The leading comma keeps an empty or one-item result an array; otherwise it reaches JSON as
+    # null or a bare value.
+    return , @($Items | Select-Object -First $Limit)
 }
 
 function Get-KnowledgeInfo {
@@ -659,7 +656,7 @@ $devsparkVersion = Get-DevSparkVersion -RepoRoot $repoRoot
 
 # Build result object
 $result = @{
-    timestamp = (Get-Date -Format 'yyyy-MM-ddTHH:mm:ssZ')
+    timestamp = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
     scope = $Scope
     repo_root = $repoRoot
     constitution = $constitutionInfo

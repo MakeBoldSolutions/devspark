@@ -139,7 +139,9 @@ QUICKFIXES_JSON="[]"
 if [[ -d "$QUICKFIX_DIR" ]]; then
     QUICKFIXES_JSON=$(ls "$QUICKFIX_DIR"/*.md 2>/dev/null | while read -r f; do
         basename "$f" .md
-    done | jq -R -s 'split("\n") | map(select(. != ""))' 2>/dev/null || echo '[]')
+    done | jq -R -s 'split("\n") | map(select(. != ""))' 2>/dev/null) || true
+    # ls fails when nothing matches, after jq has already printed [].
+    [[ -n "$QUICKFIXES_JSON" ]] || QUICKFIXES_JSON="[]"
 fi
 
 # Output JSON if requested

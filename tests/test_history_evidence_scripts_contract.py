@@ -1,7 +1,7 @@
 # DevSpark - (c) 2026 Make Bold Solutions. Source: https://dev.makeboldspark.com
-"""Run the commit-history scripts in both shells and parse what they print.
+"""Run the history and review evidence scripts in both shells and parse what they print.
 
-`repo-story-context` and `commit-audit` feed prompts that parse stdout as JSON. Reading the
+`repo-story-context`, `commit-audit` and `evolution-context` feed prompts that parse stdout as JSON. Reading the
 scripts for expected tokens did not catch crashes on larger repositories, so these tests run
 them on a repository with more than 26 authors, no `origin` remote, and enough changed paths
 to overflow a pipe.
@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -145,9 +146,28 @@ def test_repo_story_rejects_an_unknown_flag(shell: str, history_repo: Path, tmp_
     assert "no-such-flag" in result.stderr
 
 
-@pytest.mark.skipif(PWSH is None, reason="pwsh not available")
-def test_powershell_repo_story_labels_more_than_26_developers(history_repo: Path, tmp_path: Path) -> None:
-    history = _json_stdout(_story("pwsh", history_repo, tmp_path / "history.json"))
+@pytest.mark.skipif(BASH_EXE is None or PWSH is None, reason="needs both shells")
+def test_repo_story_twins_report_the_same_facts(history_repo: Path, tmp_path: Path) -> None:
+    bash = _json_stdout(_story("bash", history_repo, tmp_path / "bash.json"))
+    pwsh = _json_stdout(_story("pwsh", history_repo, tmp_path / "pwsh.json"))
+    for history in (bash, pwsh):
+        del history["generated_at"]
+        # Paths changed equally often may be listed in a different order.
+        history["change_patterns"]["hotspots"] = history["change_patterns"]["hotspots"][:2]
+    assert bash == pwsh
+    assert [tag["tag"] for tag in bash["milestones"]["tags"]] == ["v1.0.0", "v1.1.0", "v2.0.0"]
+
+
+@pytest.mark.parametrize("shell", SHELLS)
+def test_repo_story_never_prints_contributor_identities(shell: str, history_repo: Path, tmp_path: Path) -> None:
+    result = _story(shell, history_repo, tmp_path / "history.json")
+    assert result.returncode == 0, result.stderr
+    assert "example.com" not in result.stdout and "Author0" not in result.stdout
+
+
+@pytest.mark.parametrize("shell", SHELLS)
+def test_repo_story_labels_more_than_26_developers(shell: str, history_repo: Path, tmp_path: Path) -> None:
+    history = _json_stdout(_story(shell, history_repo, tmp_path / "history.json"))
     roles = [entry["role"] for entry in history["contributor_census"]["role_assignments"]]
     assert roles[0] == "Lead Architect"
     assert [roles[1], roles[26], roles[27], roles[-1]] == [
@@ -185,3 +205,58 @@ def test_commit_audit_twins_report_the_same_facts(history_repo: Path) -> None:
     assert list(bash) == list(pwsh)
     for key in ("branch", "total_commits", "date_range", "contributors", "commits", "monthly_velocity"):
         assert bash[key] == pwsh[key], key
+
+
+@pytest.fixture
+def review_repo(tmp_path: Path) -> Path:
+    repo = tmp_path / "repo"
+    for folder in (".devspark.work/pr-review", ".devspark.work/audit", ".devspark.work/governance", ".knowledge/governance"):
+        (repo / folder).mkdir(parents=True)
+    (repo / ".knowledge/governance/constitution.md").write_text("# C\n\n**Version**: 1.0.0\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True, timeout=30)
+    return repo
+
+
+LISTS = ("CONSTITUTION_PRINCIPLES", "PR_REVIEWS", "AUDIT_REPORTS", "PROPOSALS", "PATTERN_SUMMARY")
+
+
+@pytest.mark.parametrize("shell", SHELLS)
+def test_evolution_context_with_nothing_to_report(shell: str, review_repo: Path) -> None:
+    flag = "--json" if shell == "bash" else "-Json"
+    context = _json_stdout(_run(shell, "evolution-context", [flag], review_repo))
+    assert {name: context[name] for name in LISTS} == {name: [] for name in LISTS}
+    counts = ("PR_REVIEW_COUNT", "AUDIT_COUNT", "CRITICAL_COUNT", "HIGH_COUNT")
+    assert [context[name] for name in counts] == [0, 0, 0, 0]
+
+
+@pytest.mark.parametrize("shell", SHELLS)
+def test_evolution_context_summarizes_one_review(shell: str, review_repo: Path) -> None:
+    (review_repo / ".devspark.work/pr-review/pr-7.md").write_text(
+        "| Testing | x |\n| Testing | y |\n| Security First | z |\nCRITICAL HIGH HIGH\n", encoding="utf-8"
+    )
+    flag = "--json" if shell == "bash" else "-Json"
+    context = _json_stdout(_run(shell, "evolution-context", [flag], review_repo))
+    assert context["PR_REVIEWS"] == ["pr-7"]
+    assert (context["PR_REVIEW_COUNT"], context["CRITICAL_COUNT"], context["HIGH_COUNT"]) == (1, 1, 2)
+    assert context["PATTERN_SUMMARY"] == [
+        {"principle": "Testing", "count": 2}, {"principle": "Security First", "count": 1},
+    ]
+
+
+@pytest.mark.parametrize("shell", SHELLS)
+def test_evolution_suggestion_text_is_not_parsed_as_arguments(shell: str, review_repo: Path) -> None:
+    flag = "--json" if shell == "bash" else "-Json"
+    context = _json_stdout(_run(shell, "evolution-context", [flag, "suggest", "approve", "releases"], review_repo))
+    assert (context["ACTION"], context["SUGGESTION"]) == ("suggest", "approve releases")
+
+
+def test_no_fallback_value_is_appended_to_a_count() -> None:
+    """`grep -c` and `wc -l` print 0 themselves; `|| echo 0` then yields two values."""
+    doubled = re.compile(r"(grep -c|wc -l)[^\n]*\|\| *echo")
+    hits = [
+        f"{path.name}:{number}"
+        for path in sorted((ROOT / "scripts" / "bash").glob("*.sh"))
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        if doubled.search(line)
+    ]
+    assert hits == []

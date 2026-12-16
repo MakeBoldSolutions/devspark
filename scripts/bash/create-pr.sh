@@ -198,9 +198,10 @@ count_tasks() {
         printf '0\t0\t0\n'
         return
     fi
+    # grep -c prints 0 itself when nothing matches, and exits 1.
     local total completed incomplete
-    total=$(grep -cE '^[[:space:]]*- \[([ xX])\]' "$tasks_path" 2>/dev/null || echo '0')
-    completed=$(grep -cE '^[[:space:]]*- \[[xX]\]' "$tasks_path" 2>/dev/null || echo '0')
+    total=$(grep -cE '^[[:space:]]*- \[([ xX])\]' "$tasks_path" 2>/dev/null || true)
+    completed=$(grep -cE '^[[:space:]]*- \[[xX]\]' "$tasks_path" 2>/dev/null || true)
     incomplete=$((total - completed))
     printf '%s\t%s\t%s\n' "$total" "$completed" "$incomplete"
 }
@@ -217,8 +218,8 @@ collect_checklists_json() {
     shopt -s nullglob
     for file in "$checklist_dir"/*.md; do
         local total completed incomplete status
-        total=$(grep -cE '^[[:space:]]*- \[([ xX])\]' "$file" 2>/dev/null || echo '0')
-        completed=$(grep -cE '^[[:space:]]*- \[[xX]\]' "$file" 2>/dev/null || echo '0')
+        total=$(grep -cE '^[[:space:]]*- \[([ xX])\]' "$file" 2>/dev/null || true)
+        completed=$(grep -cE '^[[:space:]]*- \[[xX]\]' "$file" 2>/dev/null || true)
         incomplete=$((total - completed))
         if [[ "$incomplete" -eq 0 ]]; then
             status="pass"

@@ -74,8 +74,7 @@ jobs:
       - name: Create release package variants
         if: steps.get_tag.outputs.skip_release != 'true' && (steps.check_release.outputs.exists == 'false' || github.event_name == 'workflow_dispatch')
         run: |
-          chmod +x .github/workflows/scripts/create-release-packages.sh
-          .github/workflows/scripts/create-release-packages.sh ${{ steps.get_tag.outputs.new_version }}
+          bash eng/release/create-release-packages.sh ${{ steps.get_tag.outputs.new_version }}
       - name: Generate release notes
         if: steps.get_tag.outputs.skip_release != 'true' && (steps.check_release.outputs.exists == 'false' || github.event_name == 'workflow_dispatch')
         id: release_notes

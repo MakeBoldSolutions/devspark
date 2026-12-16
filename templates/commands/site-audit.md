@@ -206,14 +206,13 @@ written there; neither is audit evidence.
    and flag every reported gap — missing required layer doc, invalid `source_of_truth` — as `KNOW2`
    (severity by entity criticality, floor MEDIUM). A `last_verified` date is never a finding by
    itself; judge whether the content still matches the code.
-10. **Knowledge/code mapping accuracy** — for every `appliesTo` and `source_of_truth` path cited
-    anywhere under `.knowledge/` (flat docs and entities alike), confirm the path still exists in
-    the repository **and** does not resolve into `.devspark.work/` or `.archive/`. A reference to a
-    moved, renamed, or deleted file, or one pointing into either ephemeral root (`build_knowledge_index.py`
-    already hard-fails this at generation time — this pass is the repo-wide backstop for a
-    hand-edited or pre-generation file), is `KNOW3` (HIGH — the mapping between knowledge and code
-    is exactly what the field exists to guarantee, and a dangling or ephemeral reference silently
-    breaks retrieval for every command that resolves context through it).
+10. **Knowledge/code mapping accuracy** — take these from the two scripts; do not re-check paths by
+    hand. Every `missing-mapping` finding from `knowledge-integrity.py` (step 13) is an `appliesTo`
+    or `source_of_truth` path that matches nothing in the repository, and `build_knowledge_index.py`
+    rejects any claim pointing into `.devspark.work/` or `.archive/`. Report each as `KNOW3` (HIGH —
+    the mapping between knowledge and code is exactly what the field exists to guarantee, and a
+    broken one silently breaks retrieval for every command that resolves context through it), even
+    where the script rates it medium to keep its exit code advisory.
 11. **Relation/decision resolution** — for every `relations[].object` in an `_entity.yaml`, every
     `constrains` entry in a governance decision, and its reciprocal `constrained_by` on the named
     entity, confirm the cited id resolves to a real, currently-existing node. An unresolved or

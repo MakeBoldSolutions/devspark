@@ -1093,8 +1093,8 @@ def main() -> int:
         "REPO_ROOT": str(repo),
         "SCOPE": scope,
         "FINDINGS": findings,
-        "SCOPED_FINDINGS": scoped_findings,
-        "GLOBAL_FINDINGS": global_findings,
+        # FINDINGS is the scoped list unless --include-global merged the global one into it.
+        "GLOBAL_FINDINGS": [] if args.include_global else global_findings,
         "SUMMARY": {
             "total_findings": len(findings),
             "by_category": by_category,
