@@ -98,6 +98,24 @@ Observed host support for the Copilot skills: VS Code Insiders 1.142.0 with the 
 command reaches the skill as the command's input. Older builds were not tested, so no minimum
 version is claimed.
 
+## Project commands
+
+A team prompt at `.devspark.work/commands/devspark.<name>.md` with no stock command of that name is a
+project command. The quickstart gives it an entry point in the agent's ordinary generated form, with
+the same three-step resolution as a stock command, so nothing changes if the name later becomes stock.
+
+- **What counts as stock.** The manifest's `command` entries decide, not the files on disk: a retired
+  stock prompt stays in `.devspark/defaults/commands/` until the Step 9.5 prune.
+- **What protects an entry point.** The prompt does. An entry point is an orphan only when its name has
+  no stock command and no team or personal prompt. No marker is needed, so hand-written entry points
+  are protected too, and one that is not in the generated form is never rewritten.
+- **Personal prompts.** A prompt only one developer has gets no entry point, because entry points are
+  shared. An existing one is kept.
+- **Reporting.** A project command is never reported as an orphaned override. Update reports a prompt
+  that hides a newly added stock command, and one whose stock command was retired.
+- **Executable oracle.** `tests/project_command_oracle.py` encodes these rules. Like the retirement
+  oracle it is test-only, and no script ships: the agent carries out the written procedure.
+
 ## 8.x entry point retirement (Update and Repair)
 
 Moving a repository from 8.x to 9.0 changes every command from `/devspark.<cmd>` to
@@ -108,8 +126,8 @@ blocks it, and needs **one** human confirmation for the whole list.
 - **Scope.** Only the agent's own 8.x file names for stock commands are examined
   (Copilot: `.github/agents/devspark.<cmd>.agent.md` and `.github/prompts/devspark.<cmd>.prompt.md`;
   other agents: `devspark.<cmd>.<ext>` in the agent's commands directory). The 8.x classes apply only
-  when the installed major version is below 9. Orphan generated 9.0 entry points (a stock command that
-  no longer exists) are retired on every run. Managed `chat.promptFilesRecommendations` entries
+  when the installed major version is below 9. Orphan generated 9.0 entry points (no stock command
+  and no team or personal prompt for that name) are retired on every run. Managed `chat.promptFilesRecommendations` entries
   (`devspark.<cmd>` keys) are pruned from `.vscode/settings.json`; user-added entries are left.
 - **Recognition.** A file is an unmodified managed entry point only when its frontmatter is absent or
   limited to `description`, `handoffs`, `agent` and a `name` equal to its own `devspark.<cmd>`, and its

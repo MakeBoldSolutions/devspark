@@ -157,6 +157,7 @@ Plan:
   • Create directories: .devspark/, .gemini/commands/, .vscode/
   • Install N canonical files from manifest.install → .devspark/ (commands, templates, skills, both script sets) + agents-registry.json  (category `skill` entries are skipped)
   • Generate N command entry points → .gemini/commands/devspark-<cmd>.md
+  • Create entry points for project commands: team prompts with no stock command  [if any]
   • Retire 8.x entry points: delete unmodified, quarantine edited, remove orphans (one confirmation)  [Update/Repair; the 8.x classes only when the installed major version is below 9]
   • Prune .devspark/ to the manifest: root entries not in manifest.devspark_root, files not in manifest.install  [Update/Repair]
   • Seed constitution → .knowledge/governance/constitution.md  [if needed]
@@ -206,7 +207,7 @@ After detection and any migration work above, check whether `.knowledge/governan
 
 | Installed version | Latest version | Action |
 |---|---|---|
-| Same as latest | — | Verify framework files. If any stock prompt, template, script, or command shim is missing, run **repair mode** below. Otherwise report: "DevSpark is already at vX.Y.Z — nothing to update." Skip to Step 11.7 (Initialize and Reconcile `.knowledge/`), then Step 12 (Verify & Report). |
+| Same as latest | — | Verify framework files. If any stock prompt, template, script, or command shim is missing, or a project command that has a `description` has no entry point (see [Project Commands](#project-commands)), run **repair mode** below. Otherwise report: "DevSpark is already at vX.Y.Z — nothing to update." Skip to Step 11.7 (Initialize and Reconcile `.knowledge/`), then Step 12 (Verify & Report). |
 | Installed major is lower than latest major | Newer major | Report the version gap, then run **update mode** below. |
 | Older than latest within the same major | Newer | Report the version gap, then run **update mode** below. |
 | `unknown` (VERSION missing) | Any | Treat as outdated. Run **update mode**. |
@@ -217,14 +218,15 @@ Tell the user: "Updating DevSpark from vX.Y.Z → vY.Y.Y. Your `.devspark.work/`
 
 Execute **only** these steps in order, then skip to Step 11.7 (Initialize and Reconcile `.knowledge/`), then Step 12 (Verify & Report):
 
+- **Before Step 4** — note the command names in `.devspark/defaults/commands/`; [Project Commands](#project-commands) compares them with the new release
 - **Step 4** — Re-install every file in the manifest `install` array (commands, templates, skills, scripts, registry; not the `skill` category) into its `dest`, overwriting in place
-- **Step 7** — Re-create all command entry point files (overwrite — they are framework files)
+- **Step 7** — Re-create all command entry point files (overwrite — they are framework files). Then apply [Project Commands](#project-commands)
 - **Step 7.5** — Retire 8.x entry points (the 8.x classes only when the installed major version is below 9; orphans on every run)
 - **Step 9.5** — Prune `.devspark/` to the manifest (root entries via `manifest.devspark_root`, files via `manifest.install`)
 - **Step 10** — Update `.devspark/VERSION` with new version and today's date
 - **Step 11 (review, advisory — never modify `.devspark.work/`)** — Report three staleness signals so the team can act:
-  - **Orphaned overrides** — any file in `.devspark.work/commands/`, `.devspark.work/{git-user}/commands/`, `.devspark.work/scripts/bash/`, or `.devspark.work/scripts/powershell/` whose matching stock default no longer exists under `.devspark/` (only `devspark.*.md` command override files mirror stock). Recommend deleting or re-pointing.
-  - **Missing/stale entry points** — cross-check `.devspark/defaults/commands/devspark.*.md` against `.gemini/commands/devspark-*.md`; report stock commands with no entry point (re-run Step 7) and entry points with no stock command (Step 7.5 orphan handling).
+  - **Orphaned overrides** — any script in `.devspark.work/scripts/bash/` or `.devspark.work/scripts/powershell/` whose matching stock script no longer exists under `.devspark/`. Recommend deleting or re-pointing. A command prompt with no stock default is a project command, not orphaned: [Project Commands](#project-commands) reports it, with no advice to delete it.
+  - **Missing/stale entry points** — cross-check `.devspark/defaults/commands/devspark.*.md` against `.gemini/commands/devspark-*.md`; report stock commands with no entry point (re-run Step 7) and orphan entry points (Step 7.5).
 
 **Never touch** `.devspark.work/`, `.knowledge/`, the constitution, `.gitignore`, or platform guide files (`ANTIGRAVITY.md`, etc.), except for the single confirmed action in Step 7.5.
 
@@ -235,7 +237,7 @@ If the installed version matches `LATEST_VERSION` but framework files are missin
 Execute **only** these steps in order, then skip to Step 11.7 (Initialize and Reconcile `.knowledge/`), then Step 12 (Verify & Report):
 
 - **Step 4** — Re-install every file in the manifest `install` array whose `dest` is missing or stale, overwriting in place
-- **Step 7** — Re-create all command entry point files (overwrite missing or stale copies)
+- **Step 7** — Re-create all command entry point files (overwrite missing or stale copies). Then apply [Project Commands](#project-commands)
 - **Step 7.5** — Retire 8.x entry points (the 8.x classes only when the installed major version is below 9; orphans on every run)
 - **Step 9.5** — Prune `.devspark/` to the manifest (root entries via `manifest.devspark_root`, files via `manifest.install`)
 - **Step 10** — Re-write `.devspark/VERSION` using the current `LATEST_VERSION` and today's date
@@ -341,6 +343,27 @@ Pass the user input above to the resolved prompt.
 
 Replace `{name}` in each file with the actual command name (e.g., `constitution`, `plan`, `implement`).
 
+### Project Commands
+
+A **project command** is a prompt the team added at `.devspark.work/commands/devspark.<name>.md` whose `<name>` is not a stock command. A **stock command** is one the manifest `install` array lists with category `command`. Do not judge this by the files in `.devspark/defaults/commands/`: a retired prompt stays there until Step 9.5. If there are no project commands, skip this section.
+
+For each project command, look at `.gemini/commands/devspark-<name>.md`:
+
+- **Missing**: create it in the same generated form as this agent's stock commands, with `<name>` as the command name. Where the form has a `description`, use the one from the prompt's frontmatter, quoted and escaped for the file format.
+- **Present in the generated form**: refresh it the same way.
+- **Anything else**: the team wrote or edited it, so leave it unchanged.
+
+If the prompt has no `description` in its frontmatter, report it, create nothing for it, and continue.
+
+A prompt that exists only in `.devspark.work/{git-user}/commands/` gets no entry point, because entry points are shared by everyone in the repository. If it already has one, keep it.
+
+Report project commands in their own list: created, refreshed, kept, or skipped. In Update Mode, compare the command names noted before Step 4 with the manifest, and also report:
+
+- **Name clash**: a stock command that is new in this release and has the same name as a team or personal prompt. The prompt still wins, so it hides the new stock command.
+- **Formerly stock**: a prompt whose stock command this release no longer ships. It now runs as a project command; the team decides whether to keep it.
+
+Never add, change or delete a file in `.devspark.work/` here.
+
 ---
 
 ## Step 7.5: Retire 8.x Entry Points
@@ -371,7 +394,7 @@ The two generated body forms, with the command name substituted:
 Also build these lists:
 
 - **Conflicts** — every `devspark-<cmd>.md` that Step 7 left unwritten because it is not a generated form. Report them; never overwrite them. A `devspark-<cmd>` skill folder under `.github/skills/` belongs to a Copilot setup and is left untouched.
-- **Orphan entry points** — every `.gemini/commands/devspark-<name>.md` that is a generated form but whose `<name>` has no stock command. List them for deletion.
+- **Orphan entry points** — every `.gemini/commands/devspark-<name>.md` that is a generated form but whose `<name>` has no stock command and no prompt `devspark.<name>.md` in `.devspark.work/commands/` or any `.devspark.work/{git-user}/commands/`. List them for deletion.
 
 ### Show the list and ask once
 
@@ -599,6 +622,7 @@ Confirm the installation:
 - Number of stock commands in `.devspark/defaults/commands/`
 - Number of command entry points in `.gemini/commands/`
 - Retired 8.x entry points: deleted, quarantined, orphans, conflicts, or none
+- Project commands: created, refreshed, kept, skipped, name clashes, formerly stock, or none
 - Constitution status: seeded fresh, or already existed
 - Repair status: not needed, or repaired missing framework files
 - Explain the 3-tier override system and that `/devspark-personalize {command}` creates personal overrides

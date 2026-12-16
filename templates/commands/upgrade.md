@@ -140,7 +140,7 @@ These are written to `.devspark/` and should match the latest version:
 - `.devspark/templates/skills/` — portable Agent Skill packages (SKILL.md + scripts + references) consumed by commands such as `/devspark-specify`
 - `.devspark/scripts/bash/*.sh` and `.devspark/scripts/powershell/*.ps1` — both sets always present
 - `.devspark/VERSION`
-- Command entry points, one per stock command:
+- Command entry points, one per stock command (an entry point for a project command belongs to the team; see Project Commands below):
   - `.github/skills/devspark-<cmd>/SKILL.md` (GitHub Copilot: the manifest category `skill`)
   - `.claude/commands/devspark-*.md`
   - `.cursor/commands/devspark-*.md`
@@ -197,20 +197,32 @@ Report findings before proceeding.
 
 Also check for `.devspark.work/commands/` overrides that shadow commands with structural contract changes, especially `/devspark-specify`, `/devspark-plan`, `/devspark-tasks`, `/devspark-implement`, and `/devspark-create-pr`. Warn the user explicitly when an override may mask a stock routing, frontmatter, or lifecycle change and recommend a manual diff/merge.
 
+#### Project Commands
+
+A **project command** is a prompt the team added at `.devspark.work/commands/devspark.<name>.md` whose `<name>` is not a stock command. A **stock command** is one the manifest `install` array lists with category `command`. Do not judge this by the files in `.devspark/defaults/commands/`: a retired prompt stays there until the quickstart's Step 9.5 prune.
+
+Before step 7a writes anything, note the command names in `.devspark/defaults/commands/`. After it, follow the **Project Commands** section of the agent's quickstart, which creates missing entry points. In short:
+
+- Create or refresh each project command's entry point in the agent's generated form. If the existing one is not in that form, the team wrote or edited it: leave it unchanged.
+- Report and skip a prompt with no `description` in its frontmatter.
+- Create nothing for a prompt that exists only in `.devspark.work/{git-user}/commands/`, but keep an entry point it already has.
+- Report a **name clash** when a stock command new in this release has the same name as a team or personal prompt: the prompt still wins, so it hides the new stock command.
+- Report a prompt as **formerly stock** when this release no longer ships its stock command. It now runs as a project command; the team decides whether to keep it.
+
+List project commands on their own. With `--dry-run`, report what would be created and change nothing.
+
 #### Orphaned overrides (stale overrides of removed/renamed stock files)
 
-After refreshing `.devspark/`, check every override for a stock default that no longer exists. An override is **orphaned** when the stock file it was meant to shadow was renamed or removed upstream — the override now shadows nothing (or a stale contract) and is a silent staleness trap.
+After refreshing `.devspark/`, check every script override for a stock default that no longer exists. An override is **orphaned** when the stock file it was meant to shadow was renamed or removed upstream — the override now shadows nothing (or a stale contract) and is a silent staleness trap.
 
-Check both override surfaces, across **both** script types:
+Check **both** script types:
 
 | Override | Stock default it must map to |
 |----------|------------------------------|
-| `.devspark.work/commands/devspark.<name>.md` | `.devspark/defaults/commands/devspark.<name>.md` |
-| `.devspark.work/{git-user}/commands/devspark.<name>.md` | `.devspark/defaults/commands/devspark.<name>.md` |
 | `.devspark.work/scripts/bash/<name>.sh` | `.devspark/scripts/bash/<name>.sh` |
 | `.devspark.work/scripts/powershell/<name>.ps1` | `.devspark/scripts/powershell/<name>.ps1` |
 
-Only `devspark.*.md` command override files mirror a stock command — a team's genuinely custom command is not orphaned. For scripts, list any override whose stock counterpart is absent so the team can confirm whether it is an intentional custom script or a stale fork.
+A command prompt with no stock default is a project command, not orphaned: report it under Project Commands, with no advice to delete it. For scripts, list any override whose stock counterpart is absent so the team can confirm whether it is an intentional custom script or a stale fork.
 
 Report each orphan and recommend one of: delete it if obsolete, or rename/re-point it to the current stock file. **Never auto-delete anything under `.knowledge/` or `.archive/`** — this is advisory only.
 
@@ -245,7 +257,7 @@ Either way, confirm no CI workflow or project script in the repository still inv
 After refreshing `.devspark/`, cross-check every stock command in `.devspark/defaults/commands/devspark.*.md` against the agent's entry points (for Copilot `.github/skills/devspark-<cmd>/SKILL.md`; for other agents `devspark-<cmd>.<ext>` in the agent's commands directory). Report:
 
 - **Missing entry points** — a stock command was added upstream but has no entry point yet, so it is not invokable. Re-run entry point generation (Step 7 of the quickstart) to create it.
-- **Orphan entry points** — a generated entry point exists for a command that no longer ships in stock (removed/renamed). The retirement procedure below handles it.
+- **Orphan entry points** — a generated entry point exists for a `<name>` with no stock command (removed/renamed) and no prompt in `.devspark.work/commands/` or any `.devspark.work/{git-user}/commands/`. The retirement procedure below handles it.
 
 #### Missing `devspark.user.json` gitignore exclusion
 
@@ -305,7 +317,7 @@ completely. At minimum the following must land:
 
 These directories are framework-owned and safe to overwrite completely.
 
-Replay the remaining manifest entries from the quickstart's Step 4 as well. Entries of category `skill` (the command skills, destined for `.github/skills/devspark-<cmd>/SKILL.md`) are installed only for GitHub Copilot; every other agent skips them and receives `devspark-<cmd>.<ext>` entry points instead.
+Replay the remaining manifest entries from the quickstart's Step 4 as well. Entries of category `skill` (the command skills, destined for `.github/skills/devspark-<cmd>/SKILL.md`) are installed only for GitHub Copilot; every other agent skips them and receives `devspark-<cmd>.<ext>` entry points instead. Then create the entry points for Project Commands (see step 5).
 
 **Important**: Do NOT write to `.devspark.work/commands/` or `.devspark.work/scripts/`.
 Those directories belong to the team. Only `.devspark/defaults/commands/` and
@@ -360,7 +372,7 @@ For each stock command `<cmd>`, examine only the agent's 8.x file names:
 Also report:
 
 - **Conflicts** — a path the 9.0 install needs (such as `.github/skills/devspark-<cmd>/SKILL.md`) that holds foreign content: an existing foreign skill folder or entry point file is never overwritten; report it for a human to rename or remove.
-- **Orphans** — a generated 9.0 entry point (a `devspark-<name>` skill folder marked as generated, or a `devspark-<name>.<ext>` file) whose `<name>` has no stock command; list it for deletion.
+- **Orphans** — a generated 9.0 entry point (a `devspark-<name>` skill folder marked as generated, or a `devspark-<name>.<ext>` file whose body is exactly the generated form) whose `<name>` has no stock command and no prompt `devspark.<name>.md` in `.devspark.work/commands/` or any `.devspark.work/{git-user}/commands/`; list it for deletion.
 
 For GitHub Copilot, also prune `chat.promptFilesRecommendations` in `.vscode/settings.json`: remove only the managed entries (the keys `devspark.<cmd>` for stock commands) and leave user-added entries, other settings and comments as they are.
 
@@ -394,6 +406,7 @@ Post-Upgrade Verification
   stock scripts/ps   : updated (16 scripts)
   stock skills/      : updated (write-spec + contracts)
   team scripts/      : unchanged (overrides preserved)
+  project commands   : 2 entry points present (1 created)
   constitution.md    : untouched (never modified by upgrades)
 ```
 

@@ -22,7 +22,7 @@ NAMED_DELTAS: dict[str, str] = {
     "checklist": "lean artifact ownership: assess concrete gaps without copying authoritative prose or imposing a target item count",
     "clarify": "shift-left: recheck materially changed requirements against complete constitutional text and surface unresolved conflicts",
     "release": "archival runs through the journaled release-archive script (plan, apply, validate) after the version is settled, and ambiguous artifacts are reported for a decision",
-    "upgrade": "9.0 install and upgrade guidance: command entry points, skill category, and 8.x entry point retirement",
+    "upgrade": "9.0 install and upgrade guidance: command entry points, skill category, 8.x entry point retirement, and project commands kept through upgrades",
     "verify": "stage and evidence class: records the evidence class obtained, routes a pre-merge mode that needs deployment to the spec, and carries post-deploy items",
     "closeout": "stage and evidence class: post-deploy requirements are deferred with an existing durable record, never a created work item, and never block merge",
     "implement": "stage split: required verify modes stay pre-merge and post-deploy obligations never block Done",
