@@ -4,12 +4,9 @@
 **Branch**: `002-work-roadmap-closure`
 **Basis**: repository at `da9f615` (9.11.0)
 
-The developer asked for detailed specifications, so this branch carries two beside this resume note:
-
-| Document | Covers | Delivered by this branch? |
-|---|---|---|
-| [spec.md](spec.md) | When a Prospective Spec closes, where unfinished work goes, optional follow-ups, audit gaps | Yes |
-| [spec-roadmap-evidence.md](spec-roadmap-evidence.md) | A read-only report of merged work against the roadmap | No; it gets its own branch after `spec.md` ships |
+[spec.md](spec.md) covers when a Prospective Spec closes, where unfinished work goes, optional follow-ups and
+audit gaps. The report of merged work against the roadmap has its own branch, `003-work-roadmap-evidence`,
+which builds on this one.
 
 ## Intended outcome
 
@@ -29,8 +26,7 @@ when it does.
 
 ## Unresolved decisions
 
-None block the start. `spec.md` and `spec-roadmap-evidence.md` each list choices to confirm, with the
-default that applies otherwise.
+None block delivery. `spec.md` lists choices to confirm, with the default that applies otherwise.
 
 ## Current implementation status
 
@@ -42,9 +38,10 @@ default that applies otherwise.
   repair and release, `tracked in fu-NNN` validation, the `/devspark-roadmap` requests, the template, the
   closeout contract, the guide, Knowledge and the changelog. The Bash wrapper needed no change because it
   passes every argument through; the PowerShell one declares its parameters.
-- Still owed before the PR: a live agent run of the changed prompts (golden and end-to-end evidence).
+- Live agent runs of the released and changed prompts (2026-12-27) covered specify, audit, closeout, ready
+  and follow-ups, plus PR review of a record that loses leftovers. They led to three prompt and message
+  corrections. The PR review of a clean closing record is still to be read.
 
 ## Next useful action
 
-Run the changed prompts with a live agent. Before the release that archives this folder, move
-`spec-roadmap-evidence.md` to its own branch.
+Read the last PR review results, then open the PR with the live-run evidence.

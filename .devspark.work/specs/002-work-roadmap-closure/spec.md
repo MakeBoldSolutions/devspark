@@ -97,7 +97,7 @@ minimum_sufficient_change:
     - "A configurable follow-ups file name"
     - "Automatic status changes, or automatic clearing of blockers"
     - "Migrating existing roadmaps or removing the ready status"
-    - "Reporting merged work that no record names; see spec-roadmap-evidence.md"
+    - "Reporting merged work that no record names; branch 003-work-roadmap-evidence specifies that"
   acceptable_manual_operations:
     - "The developer confirms every PS closure and every follow-up change"
     - "Teams reword old self-moves when they next touch the record"
