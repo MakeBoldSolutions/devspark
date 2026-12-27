@@ -769,7 +769,7 @@ class Roadmap:
                     if not status_of(target):
                         report("leftover-target-missing", "error", where, f"leftover '{leftover}' moves to {target}, which is not in this roadmap")
                     elif target == identity and closes:
-                        report("leftover-moved-to-itself", "error", where, f"leftover '{leftover}' moves to {target}, the spec this record closes, so nothing would track it; finish it, move it to another spec, or drop it with a reason")
+                        report("leftover-moved-to-itself", "error", where, f"leftover '{leftover}' moves to {target}, the spec this record closes, so nothing would track it; finish it, move it to another spec, write 'tracked in <reference>' if it is not development, or drop it with a reason")
                         mentioned.setdefault(identity, set()).add(key(leftover))
                     elif target == identity:
                         pending.setdefault(identity, []).append((where, leftover))

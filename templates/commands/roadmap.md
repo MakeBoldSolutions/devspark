@@ -314,17 +314,20 @@ repoints this roadmap's links at the archived copies, so never edit them by hand
 is archived only from its own planning repository.
 
 **Manage follow-ups.** List them from `FOLLOW_UPS`, overdue ones first (`follow-up-overdue`), with the
-owner and review date. To add, update or resolve one, show the entry and write it only after the
-developer agrees, in the template's shape.
+owner and review date. Before you show or write an entry, read the template's Follow-ups section and use
+exactly its heading and fields. Write only after the developer agrees.
 
 - Offer `tracked in <reference>` first when the team already uses a tracker, and create `follow-ups.md` only
-  when the developer prefers it. Never create a work item. If `follow-ups.md` already exists but holds
+  when the developer prefers it. Work tracked elsewhere needs no follow-up entry as well. Never create a
+  work item. If `follow-ups.md` already exists but holds
   something else, say so and let the developer choose; do not add entries to it unasked.
 - Use `NEXT_FOLLOW_UP_ID`. Ids are permanent, so a resolved entry stays in the file.
 - Development work is never a follow-up; it belongs in a PS. A follow-up names its PSs in `specs`; a PS does
   not list its follow-ups.
 - Keep an entry to a few lines. `owner` is a role or team. Never record personal, patient or secret data.
-- Set `done` only with `evidence` the developer gave you or you can cite. Never state an approval,
+- Set `done` only with `evidence` the developer gave you or you can cite: a link, a record, or who confirmed
+  it and when. "It is finished" is not evidence; ask for it and leave the entry unchanged until you have it.
+  Never state an approval,
   deployment or check that the evidence does not show. `blocked` and `dropped` need a `reason`.
 - When an entry is overdue, ask for its outcome or a new review date. Never move the date on your own.
 
