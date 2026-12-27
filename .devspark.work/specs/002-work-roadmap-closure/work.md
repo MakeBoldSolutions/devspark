@@ -1,6 +1,6 @@
 # Roadmap closure and delivery evidence
 
-**Status**: In Progress
+**Status**: Complete
 **Branch**: `002-work-roadmap-closure`
 **Basis**: repository at `da9f615` (9.11.0)
 
@@ -38,10 +38,9 @@ None block delivery. `spec.md` lists choices to confirm, with the default that a
   repair and release, `tracked in fu-NNN` validation, the `/devspark-roadmap` requests, the template, the
   closeout contract, the guide, Knowledge and the changelog. The Bash wrapper needed no change because it
   passes every argument through; the PowerShell one declares its parameters.
-- Live agent runs of the released and changed prompts (2026-12-27) covered specify, audit, closeout, ready
-  and follow-ups, plus PR review of a record that loses leftovers. They led to three prompt and message
-  corrections. The PR review of a clean closing record is still to be read.
+- Live agent runs of the released and changed prompts (2026-12-27) covered specify, audit, closeout, PR
+  review, ready and follow-ups. They led to three prompt and message corrections. The results are in the PR.
 
 ## Next useful action
 
-Read the last PR review results, then open the PR with the live-run evidence.
+Review and merge the PR, then the one for `003-work-roadmap-evidence`.
