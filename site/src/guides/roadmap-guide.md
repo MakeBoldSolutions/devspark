@@ -290,7 +290,38 @@ A progress review compares each affected PS with delivery evidence: branches, co
 - **Tracking drift.** The recorded status or `delivery` references disagree with the evidence, for example a `ready` item that already has a merged pull request.
 - **Product drift.** What was delivered, or what is being prioritized, has moved away from the intended outcomes and direction.
 
-For each, the agent shows the evidence and recommends a correction. It records only what the evidence shows, never inventing deployment or activation. It updates only the affected items, replacing their current assessment rather than appending a review log, and never rewrites direction, decisions, or priorities on its own.
+The review starts with a read-only report, [`roadmap-check evidence`](#merged-work-evidence). For each difference, the agent shows the evidence and recommends a correction. It records only what the evidence shows, never inventing deployment or activation. It updates only the affected items, replacing their current assessment rather than appending a review log, and never rewrites direction, decisions, or priorities on its own.
+
+### Merged-work evidence
+
+`roadmap-check evidence` reads your Git history and shows what merged for each PS. It changes nothing.
+
+```text
+roadmap-check.sh evidence
+roadmap-check.sh evidence --since 2026-12-01
+```
+
+It reads the remote's default branch as you last fetched it, starting from your last recorded review or, without one, 30 days ago. Use `--ref` to read another branch. To link work to a PS, put its id in the commit subject, pull request title or branch name.
+
+| Signal | What it asks |
+|---|---|
+| `started-not-recorded` | Work merged for a `proposed` or `ready` PS. Should its status change? |
+| `delivery-not-recorded` | Work merged for an `active` PS but is not in its `delivery` list. |
+| `work-after-closure` | Work merged for a PS after it closed. Does it belong to another one? |
+| `no-recent-evidence` | An `active` PS that this repository has worked on before has been quiet for at least two weeks. |
+| `names-removed-path` | An open PS or the overview names a file that was removed or renamed. |
+
+A signal is a question, not an error, and never changes the exit code. Commits that only mention a PS are marked `weak` and never raise a signal. So are reverts, `docs:` commits, commits naming more than three specs, and commits that change only planning, Knowledge or archive files. Work that names no PS is counted for information; that is normal.
+
+When a review is finished, the agent offers to record where it stopped, so the next one continues from there:
+
+```markdown
+## Evidence Reviewed
+
+- `3c97bd7a10` (2026-12-16)
+```
+
+A shared roadmap has one line per repository. Run the report in each repository that delivers it.
 
 ## A final merged PR closes the spec
 
@@ -402,6 +433,7 @@ Every `/devspark-roadmap` request starts with a deterministic check, and runs it
 ```bash
 .devspark/scripts/bash/roadmap-check.sh check
 .devspark/scripts/bash/roadmap-check.sh locate ps-001
+.devspark/scripts/bash/roadmap-check.sh evidence          # what merged since the last review
 .devspark/scripts/bash/roadmap-check.sh repair            # plan only; writes nothing
 .devspark/scripts/bash/roadmap-check.sh repair --apply    # perform the planned repairs
 ```

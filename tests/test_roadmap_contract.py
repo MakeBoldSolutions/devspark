@@ -1669,7 +1669,7 @@ def test_vision_support_keeps_existing_roadmaps_and_delivery_working() -> None:
     assert "A roadmap without a Vision remains valid" in text
     assert "An overview written before Vision support" in text and "never just to conform" in text
     assert "tell them to run `/devspark-specify <id>`" in text
-    assert "Only the Delivered section is read by tooling." in " ".join(template.split())
+    assert "Only the Delivered and Evidence Reviewed sections are read by tooling." in " ".join(template.split())
     vision = template.split("## `vision.md`", 1)[1].split("## `roadmap.md`", 1)[0]
     roadmap = template.split("## `roadmap.md`", 1)[1].split("## Prospective Spec", 1)[0]
     for heading in ("Product Purpose", "Defining Attributes", "Essential Capabilities", "Explicit Exclusions", "Success Criteria"):

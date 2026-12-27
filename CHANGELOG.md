@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   merge, each entry with an owner and a review date. `roadmap-check check` validates the entries and warns
   about overdue ones, `audit` checks that `tracked in fu-NNN` names a real entry, and `--as-of`
   (`-AsOf`) sets the date to compare with. Teams that use a tracker do not need the file.
+- `roadmap-check evidence`, a read-only report of what merged on the default branch for each Prospective
+  Spec since the last review. It signals a spec that merged but is still `proposed`, delivery that is not
+  recorded, work after closure, a quiet active spec, and a named file that was removed. Progress reviews in
+  `/devspark-roadmap` start from it, and can record where they stopped under `## Evidence Reviewed`.
 
 ### Changed
 

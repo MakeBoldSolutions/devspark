@@ -175,7 +175,16 @@ developer-approved status here. Do not infer completion from an archive link or 
 
 An overview written before Vision support (`Direction`, `Current Baseline`, `Themes`) remains valid.
 Move it to this shape only when the developer revises it; never rewrite it just to conform. Only the
-Delivered section is read by tooling.
+Delivered and Evidence Reviewed sections are read by tooling.
+
+`## Evidence Reviewed` is optional. It records the last commit a completed progress review covered, so the
+next review starts there. A shared roadmap has one line per repository:
+
+```markdown
+## Evidence Reviewed
+
+- `3c97bd7a10` (2026-12-16)
+```
 
 ## Prospective Spec (`specs/ps-NNN-<slug>.md`)
 
