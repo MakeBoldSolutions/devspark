@@ -36,9 +36,12 @@ default that applies otherwise.
 
 - Slice A of `spec.md` (audit gaps) is implemented: `leftover-moved-to-itself` and `ps-idle`, with tests,
   the `/devspark-roadmap` prompt, the roadmap guide, Knowledge and an Unreleased changelog entry.
-- Slices B and C are not started. Until B lands, both messages advise moving a leftover to another spec,
-  because `later slice` does not exist yet. B must update those messages.
+- Slice B (one closing rule, `later slice`, `tracked in`) is implemented in the audit, the prompts, the
+  template, the guide and the changelog. `tracked in fu-NNN` is accepted as plain text until slice C
+  checks that the entry exists.
+- Slice C (follow-ups) is not started.
+- Still owed before the PR: a live agent run of the changed prompts (golden and end-to-end evidence).
 
 ## Next useful action
 
-Start slice B: one closing rule everywhere, plus `later slice` and `tracked in`.
+Run the changed prompts with a live agent, or start slice C.

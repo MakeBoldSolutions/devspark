@@ -244,14 +244,17 @@ is required by DevSpark. Other tools may require changing them to `proposed`. Ne
 `proposed` until delivery starts.
 
 A PS is one shippable outcome, so its final merged PR closes it: `complete` is set once the work
-records that deliver it are merged and every `stage: post-deploy` item has recorded evidence. There is no
-partial status. Scope a work record does not finish becomes a new PS (or is dropped with a reason)
-before that record closes, never leftover text in the closed PS. A PS that bundles several shippable
+records that deliver it are merged. Deployment, activation, approval or monitoring work never keeps a PS open; it stays
+visible in its own record. There is no partial status. Each piece of scope a work record does not
+finish gets one disposition: `done`, `later slice` (a later PR of this same PS, only while the record does
+not close it), `moved to ps-NNN` (another PS), `tracked in <reference>` (work that is not development), or
+`dropped: <reason>`. It is never leftover text in the closed PS. A PS that bundles several shippable
 outcomes becomes an umbrella: it lists its slice PS ids in `slices`, carries no remaining-work list of
 its own, and closes when every slice is `complete` or `dropped`. `roadmap-check audit` reports a PS
 that should already be closed.
 
 Planning status is not delivery evidence. Merged is not necessarily deployed, deployed is not
 necessarily activated, and a complete capability may legitimately ship inactive. Code and Git evidence
-take precedence over a stale planning claim. Record only actual outstanding blockers, remove them when
+take precedence over a stale planning claim. `depends_on` means merged, not live: when a PS needs a
+prerequisite to be deployed or switched on, record that in `blockers`. Record only actual outstanding blockers, remove them when
 resolved, and describe independently startable portions in the item rather than inventing a gate.

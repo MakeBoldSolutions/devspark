@@ -250,7 +250,8 @@ require migration or mark new items `ready`.
 
 **Evaluate dependencies and future health.** Explain which delivered prerequisites a PS relies on,
 which related technical debt it should leave cleaner, and which credible future options it must not
-close off. Do not create refactoring quotas, speculative abstractions, architecture scores, or debt
+close off. `depends_on` means merged, not live: when a PS needs a prerequisite to be deployed or switched
+on, record that in `blockers` and name where it is tracked. Do not create refactoring quotas, speculative abstractions, architecture scores, or debt
 approval gates.
 
 **Recommend what is ready.** `UNBLOCKED` lists `proposed` and existing `ready` items with no recorded
@@ -285,14 +286,18 @@ only, not every observation.
 `roadmap-check audit` (add `--work-root <dir or glob>` for each repository whose work records deliver
 the roadmap; the default is `.devspark.work/specs`) and report its findings: a work record with
 `closes_ps: yes` whose PS is still open (`ps-closable`), a Complete record whose leftovers are not all
-done, moved to another existing PS or dropped with a reason (`disposition-incomplete`,
-`leftover-target-missing`), a leftover moved back to the PS its own record delivers
-(`leftover-moved-to-itself`), an umbrella PS whose `slices` are all resolved (`ps-open-after-slices`),
+`done`, `later slice` (a later PR of the same PS), `moved to` another existing PS,
+`tracked in <reference>` (work that is not development) or `dropped:` with a reason
+(`disposition-incomplete`, `leftover-target-missing`), a leftover moved back to the PS its own record
+delivers (`leftover-moved-to-itself`), a closing record that leaves work for a later slice
+(`later-slice-in-closing-record`), an earlier slice's leftover that a closed PS never accounted for
+(`later-slice-unsettled`), an umbrella PS whose `slices` are all resolved (`ps-open-after-slices`),
 an active PS no work record names (`ps-active-without-work`), and an active PS whose records are all
 Complete although none closes it (`ps-idle`). For `ps-idle`, first check whether a repository was left out
-of the scan, then ask the developer whether to close the PS or start its next delivery. For each closable PS, confirm the evidence
-(merged PR, and recorded evidence for every `stage: post-deploy` item) and then resolve it as below.
-Leftover scope becomes a new PS before the old one closes; never keep it open inside the closed PS.
+of the scan, then ask the developer whether to close the PS or start its next delivery. For each closable PS, confirm the
+merged PR and then resolve it as below, naming any open post-deploy items as carried forward in their own
+records. Deployment, activation, approval or monitoring work never keeps a PS open. Leftover development
+becomes a new PS before the old one closes; never keep it open inside the closed PS.
 An umbrella lists its slice PS ids in `slices` and has no remaining-work list of its own.
 
 **Resolve an item.** With the developer's confirmation, set `status: complete` (citing at least one

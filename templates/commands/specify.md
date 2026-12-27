@@ -218,15 +218,23 @@ lost between sessions, create or update only
 
   | Leftover | Disposition |
   |---|---|
-  | <scope in the PS this branch does not finish> | done / moved to ps-NNN / dropped: <reason> |
+  | <scope in the PS this branch does not finish> | done / later slice / moved to ps-NNN / tracked in <reference> / dropped: <reason> |
   ```
 
-  `closes_ps: yes` means this branch's merged PR plus any `stage: post-deploy` evidence completes the
-  PS; `no` means it delivers one slice and every leftover is owned elsewhere. List every piece of the
-  PS this branch leaves unfinished as a leftover row, or write `none`. Each is `done`, `moved to`
-  an existing PS id (create the new PS with `/devspark-roadmap` first), or `dropped:` with a reason.
-  A leftover is never left open inside the PS. Do not set `Status: Complete` while any leftover row
-  is blank or open, or while `closes_ps` is unset.
+  `closes_ps: yes` means this branch's merged PR finishes the PS's development; `no` means it delivers
+  one slice. Deployment, activation, approval or monitoring work never keeps a PS open. List every
+  piece of the PS this branch leaves unfinished as a leftover row, or write `none`. When an earlier
+  record left something for a later slice, list it with what happened to it. Each row is one of:
+
+  - `done`
+  - `later slice`: a later PR of this same PS will do it; only with `closes_ps: no`
+  - `moved to ps-NNN`: development that belongs to another existing PS (create it with
+    `/devspark-roadmap` first), never the PS this record delivers
+  - `tracked in <reference>`: work that is not development, such as rollout, approval or monitoring,
+    in an existing record such as a work item or URL; never unfinished development
+  - `dropped: <reason>`
+
+  Do not set `Status: Complete` while any leftover row is blank or open, or while `closes_ps` is unset.
 
 Use `**Status**: In Progress` while work remains. Do not repeat facts recoverable from Git or point
 code, tests, or `.knowledge/` back to this temporary record. Mark it `Complete` when the work is

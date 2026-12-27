@@ -817,6 +817,71 @@ def test_audit_never_calls_a_closing_umbrella_or_unstarted_spec_idle(repo: Path)
     assert audit_codes(repo) == {"error": {"ps-closable"}, "warning": {"ps-active-without-work"}}
 
 
+def audit_messages(repo: Path, code: str) -> list[str]:
+    return [f["message"] for f in check(repo, "audit")[1]["AUDIT"] if f["code"] == code]
+
+
+@pytest.mark.parametrize(
+    ("disposition", "accepted"),
+    [
+        ("done", True),
+        ("moved to ps-002", True),
+        ("dropped: no longer needed", True),
+        ("Later slice", True),
+        ("later slice, after the API settles", True),
+        ("tracked in AB#1234", True),
+        ("Tracked in https://tracker.example.invalid/7", True),
+        ("later", False),
+        ("tracked in", False),
+        ("dropped", False),
+        ("", False),
+    ],
+)
+def test_a_completed_slice_accepts_exactly_the_documented_dispositions(repo: Path, disposition: str, accepted: bool) -> None:
+    root = repo / ROADMAP
+    prospective(root, "ps-001", "outcome", "active")
+    prospective(root, "ps-002", "follow-on", "proposed")
+    work_record(repo, "001-work-slice", "Complete", "ps-001", "no", [("bulk import", disposition)])
+
+    assert audit_codes(repo)["error"] == (set() if accepted else {"disposition-incomplete"})
+    for message in audit_messages(repo, "disposition-incomplete"):
+        assert all(option in message for option in ("done", "later slice", "moved to", "tracked in", "dropped"))
+
+
+@pytest.mark.parametrize("status", ["Complete", "In Progress"])
+def test_a_closing_record_cannot_leave_work_for_a_later_slice(repo: Path, status: str) -> None:
+    prospective(repo / ROADMAP, "ps-001", "outcome", "complete", folder="specs/complete", delivery=["main"])
+    work_record(repo, "001-work-final", status, "ps-001", "yes", [("bulk import", "later slice")])
+
+    assert audit_codes(repo) == {"error": {"later-slice-in-closing-record"}, "warning": set()}
+
+
+def test_a_spec_delivered_in_three_slices_is_clean_until_a_leftover_is_forgotten(repo: Path) -> None:
+    root = repo / ROADMAP
+    prospective(root, "ps-001", "outcome", "active")
+    work_record(repo, "001-work-a", "Complete", "ps-001", "no", [("Bulk  import", "later slice"), ("audit log", "later slice")])
+    (idle,) = audit_messages(repo, "ps-idle")
+    assert "Bulk  import" in idle and "audit log" in idle
+
+    work_record(repo, "002-work-b", "In Progress", "ps-001", "no", [("bulk import", "done")])
+    assert audit_codes(repo) == {"error": set(), "warning": set()}
+    work_record(repo, "002-work-b", "Complete", "ps-001", "no", [("bulk import", "done"), ("audit log", "later slice")])
+    (idle,) = audit_messages(repo, "ps-idle")
+    assert "import" not in idle and idle.count("audit log") == 1
+
+    prospective(root, "ps-001", "outcome", "complete", folder="specs/complete", delivery=["main"])
+    (root / "specs" / "ps-001-outcome.md").unlink()
+    work_record(repo, "003-work-c", "Complete", "ps-001", "yes", [("none", "-")])
+    assert audit_codes(repo) == {"error": set(), "warning": {"later-slice-unsettled"}}
+    assert all("audit log" in m and "import" not in m for m in audit_messages(repo, "later-slice-unsettled"))
+
+    work_record(repo, "003-work-c", "Complete", "ps-001", "yes", [("audit log", "later slice")])
+    assert audit_codes(repo) == {"error": {"later-slice-in-closing-record"}, "warning": set()}
+
+    work_record(repo, "003-work-c", "Complete", "ps-001", "yes", [("audit log", "tracked in AB#12")])
+    assert audit_codes(repo) == {"error": set(), "warning": set()}
+
+
 def test_audit_is_read_only_and_inert_without_work_records(repo: Path) -> None:
     prospective(repo / ROADMAP, "ps-001", "outcome", "active")
     before = tree(repo)
@@ -1409,6 +1474,40 @@ def test_vision_support_keeps_existing_roadmaps_and_delivery_working() -> None:
     for heading in ("Vision", "Current Reality", "Vision Delta", "Strategy", "Journey", "Open Decisions", "Decisions", "Delivered"):
         assert f"\n## {heading}\n" in roadmap
     assert "[Vision](vision.md)" in roadmap
+
+
+CLOSING_RULE = (
+    "templates/roadmap-template.md",
+    "templates/commands/roadmap.md",
+    "templates/commands/specify.md",
+    "templates/commands/closeout.md",
+    "templates/commands/pr-review.md",
+    "site/src/guides/roadmap-guide.md",
+)
+
+
+@pytest.mark.parametrize("path", CLOSING_RULE)
+def test_merge_is_the_only_closing_condition_and_leftover_wording_agrees(path: str) -> None:
+    text = " ".join((ROOT / path).read_text(encoding="utf-8").split())
+
+    assert "never keeps a PS open" in text
+    for stale in (
+        "post-deploy` item has recorded evidence",
+        "recorded evidence for every `stage: post-deploy` item",
+        "merged PR plus any `stage: post-deploy` evidence",
+        "evidence that must be recorded first",
+        "evidence still owed",
+        "awaiting <evidence",
+    ):
+        assert stale not in text
+    for disposition in ("`later slice`", "`tracked in <reference>`"):
+        assert disposition in text
+
+
+def test_dependency_guidance_separates_merged_from_live() -> None:
+    for path in ("templates/roadmap-template.md", "templates/commands/roadmap.md", "site/src/guides/roadmap-guide.md"):
+        text = " ".join((ROOT / path).read_text(encoding="utf-8").split())
+        assert "`depends_on` means merged, not live" in text, path
 
 
 def test_roadmap_guidance_keeps_right_sized_items_proposed() -> None:

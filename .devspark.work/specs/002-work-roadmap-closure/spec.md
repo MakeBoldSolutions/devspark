@@ -165,8 +165,9 @@ A developer delivers a PS in three PRs. Each says what it leaves for the next, w
 2. **Given** `closes_ps: yes`, **When** a leftover is `later slice`, **Then** the audit reports the error
    `later-slice-in-closing-record`.
 3. **Given** an earlier record left "bulk import" for a `later slice`, **When** a closing record does not
-   list "bulk import", **Then** the audit reports the warning `later-slice-unsettled` with that text.
-4. **Given** the closing record lists "bulk import" as `done`, **When** the audit runs, **Then** that
+   list "bulk import" and no other completed record settles it, **Then** the audit reports the warning
+   `later-slice-unsettled` with that text.
+4. **Given** the closing record, or a completed slice before it, lists "bulk import" as `done`, **When** the audit runs, **Then** that
    warning is gone.
 
 ---
@@ -281,7 +282,7 @@ deliberate difference.
   | `leftover-moved-to-itself` | error | `moved to` names the record's own PS and `closes_ps` is `yes` |
   | `leftover-moved-to-itself` | warning | The same, when `closes_ps` is `no` or missing |
   | `later-slice-in-closing-record` | error | `later slice` with `closes_ps: yes` |
-  | `later-slice-unsettled` | warning | A `Complete` closing record exists, and another scanned record for the PS has a `later slice` row whose leftover text the closing record does not list |
+  | `later-slice-unsettled` | warning | A `Complete` closing record exists, and another scanned record for the PS has a `later slice` row, or a self-move, whose leftover text no `Complete` record lists as finished or given another owner |
   | `ps-idle` | warning | An `active` PS without `slices` is named by at least one scanned record, every such record is `Complete`, and none has `closes_ps: yes` |
 
 - **FR-012**: `leftover-target-missing` MUST also cover a `tracked in fu-NNN` whose entry does not exist.

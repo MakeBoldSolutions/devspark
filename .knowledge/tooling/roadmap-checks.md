@@ -24,6 +24,10 @@ and PowerShell entry points.
 - `repair` plans mechanical fixes to item placement and broken local links. It writes only with
   `--apply`, and only inside the roadmap folder.
 
+A Prospective Spec closes when its development work merges. Deployment, activation, approval and
+monitoring never keep it open. Until it closes, each piece of unfinished work is left for a later slice of
+the same spec, moved to another spec, tracked in an existing record, or dropped with a reason.
+
 The roadmap folder is `--root` when given, then `roadmap.root` in `.devspark.work/devspark.json`, then
 `.devspark.work/roadmap/`. The script never reads the network, changes Git state, or advances a status.
 People and the roadmap command decide what a status should be.

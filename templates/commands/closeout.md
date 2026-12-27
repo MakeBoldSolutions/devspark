@@ -93,14 +93,17 @@ Multi-app scope and the 2-tier override check for scripts are defined by the sha
 3. **Account for the evidence this command deliberately did not refresh.** This run reused `gates/verify.md` instead of re-executing it. Apply the five applicability tests in contract §7.1 (materially changed inputs, changed work, invalidated evidence, a real new defect, an unmet mandatory obligation). If the implementation changed materially since that evidence was captured, say so in the `summary` and treat the affected criteria as unsettled — a closeout resting on evidence that no longer describes the code is a decision about a previous version of the work. When the evidence is genuinely stale, the honest recommendation is `/devspark-verify`, not a `complete` decision here. When none of the five holds, the prior decision stands: say so and leave `closeout.md` untouched rather than re-stamping it.
 
    g. **Spec disposition.** When the route's `work.md` has a `## Spec disposition` section, carry it into
-      the decision: a leftover that is not `done`, `moved to <existing ps id>` or `dropped: <reason>`
-      is `deferred-work` with no `captured_as` record, so it cannot be classified as converged. A
-      `deferred-work` finding about the named PS must point `captured_as` at a PS id, not stay in the PS.
+      the decision: a leftover that is not `done`, `later slice` (only with `closes_ps: no`),
+      `moved to <another existing ps id>`, `tracked in <reference>` or `dropped: <reason>` is
+      `deferred-work` with no `captured_as` record, so it cannot be classified as converged. A
+      `deferred-work` finding about the named PS points `captured_as` at the PS that will deliver it
+      (the same PS for a `later slice`) or, for work that is not development, at the existing record
+      named by `tracked in`.
 
 4. **Report.** Lead with the decision, then the counts per classification, then the blocking defects (if any) by name. Do not restate every classified finding in chat — the gate artifact carries the detail.
 
    - `decision: complete` → note readiness for `/devspark-create-pr` (ready to deploy, not deployed) and name any open `post-deploy` items as carried forward; they do not block merge.
-     When the record says `closes_ps: yes`, also name the spec closeout owed: the PS to close and any `post-deploy` evidence that must be recorded first. The PS closes through `/devspark-roadmap mark <ps> complete` once the PR is merged and that evidence exists; the route does not edit the roadmap.
+     When the record says `closes_ps: yes`, also name the spec closeout owed: the PS to close, and any open `post-deploy` items carried forward in their own records. An open `post-deploy` item never keeps a PS open: the PS closes through `/devspark-roadmap mark <ps> complete` once the PR is merged. The route does not edit the roadmap.
    - `decision: not-complete` → route to `/devspark-implement` **for the blocking defects only**. Say explicitly that the accepted limitations, deferred work, and learnings are not part of that return trip; re-opening them is the expansion loop.
 
    A non-blocking finding MUST NOT become implementation work followed by another verification cycle in this route unless the developer explicitly asks for it (contract §8). If they do, record it as `promoted_by` — "the agent discovered this" and "the developer decided to include this" are different facts and must stay distinguishable.

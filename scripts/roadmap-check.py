@@ -10,9 +10,13 @@ Commands:
   audit          Read-only. Compare Prospective Spec status with the work records that deliver it
                  (--work-root, repeatable; a directory of <branch>/work.md records or a glob). Reports
                  a spec whose closing work is Complete but whose status is still open, a Complete
-                 record whose leftovers are not all done, moved to another existing spec, or dropped with
-                 a reason, an umbrella whose slices are all resolved, and an active spec whose scanned
-                 records are all Complete although none closes it.
+                 record whose leftovers are not all done, left for a later slice of the same spec, moved to
+                 another existing spec, tracked elsewhere, or dropped with a reason, a closed spec with a
+                 later slice nobody settled, an umbrella whose slices are all resolved, and an active spec
+                 whose scanned records are all Complete although none closes it.
+
+A Prospective Spec closes when its development work merges. Deployment, activation, approval and
+monitoring never keep it open.
 
 The roadmap root is --root, else `roadmap.root` in .devspark.work/devspark.json, else
 .devspark.work/roadmap/. A missing roadmap is a normal state, never an error. Nothing here reads
@@ -54,6 +58,8 @@ DISPOSITION_CLOSES = re.compile(r"^\W*closes_ps\W*:\W*(yes|no)\b", re.M | re.I)
 LEFTOVER_DONE = re.compile(r"^done\b", re.I)
 LEFTOVER_MOVED = re.compile(r"^moved to (ps-\d{2,})\b", re.I)
 LEFTOVER_DROPPED = re.compile(r"^dropped:\s*\S", re.I)
+LEFTOVER_LATER = re.compile(r"^later slice\b", re.I)
+LEFTOVER_TRACKED = re.compile(r"^tracked in\s+\S", re.I)
 TIMEOUT = 30
 # Repository areas a roadmap root may never sit in: durable truth, history, framework-managed files,
 # delivery records, and work areas that every release sweeps.
@@ -534,7 +540,14 @@ class Roadmap:
                 records += sorted(Path(folder).glob("*/work.md"))
         referenced: set[str] = set()
         accounted: set[str] = set()  # specs an unfinished or closing record still accounts for
-        unowned: dict[str, list[str]] = {}  # spec -> leftovers its own records moved back to it
+        closed: set[str] = set()  # specs a Complete record closes
+        pending: dict[str, list[tuple[str, str]]] = {}  # spec -> (record, leftover) its own records left for later
+        settled: dict[str, set[str]] = {}  # spec -> leftovers a Complete record finished or gave another owner
+        mentioned: dict[str, set[str]] = {}  # spec -> leftovers a closing record names but fails to settle
+
+        def key(leftover: str) -> str:
+            return " ".join(leftover.lower().split())
+
         for record in records:
             where = os.path.relpath(record, self.repo).replace(os.sep, "/")
             text = read_text(record)
@@ -578,13 +591,36 @@ class Roadmap:
                         report("leftover-target-missing", "error", where, f"leftover '{leftover}' moves to {target}, which is not in this roadmap")
                     elif target == identity and closes:
                         report("leftover-moved-to-itself", "error", where, f"leftover '{leftover}' moves to {target}, the spec this record closes, so nothing would track it; finish it, move it to another spec, or drop it with a reason")
+                        mentioned.setdefault(identity, set()).add(key(leftover))
                     elif target == identity:
-                        unowned.setdefault(identity, []).append(leftover)
-                        report("leftover-moved-to-itself", "warning", where, f"leftover '{leftover}' moves to {target}, the spec this record already delivers; move it to another spec so that it has an owner")
-                elif complete and not (LEFTOVER_DONE.match(disposition) or LEFTOVER_DROPPED.match(disposition)):
-                    report("disposition-incomplete", "error", where, f"leftover '{leftover}' is not done, moved to a ps id, or dropped with a reason")
+                        pending.setdefault(identity, []).append((where, leftover))
+                        report("leftover-moved-to-itself", "warning", where, f"leftover '{leftover}' moves to {target}, the spec this record already delivers; write 'later slice' if a later PR of this spec will do it, or move it to another spec")
+                    elif complete:
+                        settled.setdefault(identity, set()).add(key(leftover))
+                elif LEFTOVER_LATER.match(disposition):
+                    if closes:
+                        report("later-slice-in-closing-record", "error", where, f"leftover '{leftover}' is left for a later slice, but this record closes the spec; finish it, give it another owner, or set closes_ps: no")
+                        mentioned.setdefault(identity, set()).add(key(leftover))
+                    else:
+                        pending.setdefault(identity, []).append((where, leftover))
+                elif any(form.match(disposition) for form in (LEFTOVER_DONE, LEFTOVER_DROPPED, LEFTOVER_TRACKED)):
+                    if complete:
+                        settled.setdefault(identity, set()).add(key(leftover))
+                elif complete:
+                    report("disposition-incomplete", "error", where, f"leftover '{leftover}' needs one of: done, later slice, moved to <ps id>, tracked in <reference>, dropped: <reason>")
+            if complete and closes and identity:
+                closed.add(identity)
             if complete and closes and identity and status_of(identity) and status_of(identity) not in RESOLVED:
                 report("ps-closable", "error", where, f"closes {identity}, which is still {status_of(identity)}; close the spec")
+        remaining = {
+            identity: [(where, leftover) for where, leftover in rows if key(leftover) not in settled.get(identity, set())]
+            for identity, rows in pending.items()
+        }
+        for identity in sorted(closed & set(remaining)):
+            for where, leftover in remaining[identity]:
+                if key(leftover) in mentioned.get(identity, set()):
+                    continue  # already an error on the closing record
+                report("later-slice-unsettled", "warning", where, f"leftover '{leftover}' was left for later work on {identity}, which another record closes without mentioning it; list it in the closing record with what happened to it")
         for item in self.items:
             identity = str(item["id"])
             slices: list[str] = item["slices"]  # type: ignore[assignment]
@@ -593,8 +629,8 @@ class Roadmap:
             if records and item["status"] == "active" and not slices and identity not in referenced:
                 report("ps-active-without-work", "warning", str(item["path"]), f"{identity} is active but no scanned work record names it")
             if item["status"] == "active" and not slices and identity in referenced and identity not in accounted:
-                remaining = ", ".join(f"'{leftover}'" for leftover in unowned.get(identity, []))
-                state = f"these leftovers have no owner: {remaining}" if remaining else "no leftover is assigned back to it, so it may be ready to close"
+                names = {key(leftover): leftover for _, leftover in remaining.get(identity, [])}
+                state = f"still to do: {', '.join(repr(name) for name in names.values())}" if names else "no leftover remains for it, so it may be ready to close"
                 report("ps-idle", "warning", str(item["path"]), f"{identity} is active, but every record that names it is Complete and none closes it; {state} (only the scanned work records were considered)")
         return found
 

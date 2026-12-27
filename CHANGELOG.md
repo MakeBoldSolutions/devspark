@@ -11,6 +11,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Two dispositions for work a branch leaves unfinished in a Prospective Spec. `later slice` keeps it for a
+  later pull request of the same spec. `tracked in <reference>` hands over work that is not development,
+  such as rollout, approval or monitoring, to an existing record.
+- `roadmap-check audit` reports `later-slice-in-closing-record` (error) and `later-slice-unsettled`
+  (warning), so a closed spec cannot lose what an earlier slice left behind.
+
+### Changed
+
+- A Prospective Spec closes when its development work merges. The prompts, template and guide no longer ask
+  for post-deploy evidence first, which matches what the audit already reported. Pre-merge obligations and
+  the rules for recording post-deploy items are unchanged.
+- The roadmap guidance now says that `depends_on` means merged, not live.
+
 ### Fixed
 
 - `roadmap-check audit` accepted a leftover that was moved to the same Prospective Spec its work record
@@ -23,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - No migration is needed. An older closing record that moved a leftover to its own spec now fails the
   audit. Move the leftover to another spec, mark it `done`, or drop it with a reason.
+- When several repositories share a roadmap, upgrade all of them before using the new dispositions. An
+  older audit reports them as `disposition-incomplete`.
 
 ## [9.11.0] - 2026-12-15
 
