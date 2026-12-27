@@ -29,6 +29,7 @@ specs/
   ps-001-<slug>.md
   complete/
     ps-002-<slug>.md      resolved (complete or dropped) items, staged until release
+follow-ups.md             optional; work that remains after the development merges
 ```
 
 `ps-NNN` identifiers are permanent and never reused. `scripts/roadmap-check.py check` reports the next
@@ -230,6 +231,40 @@ inventories, line-level instructions, or repeated status audits. Once delivery s
 branch and its code, tests, and Knowledge own the detail. Keep only the current assessment in the PS;
 Git keeps its history.
 
+## Follow-ups (`follow-ups.md`)
+
+Optional. Work that is not development, such as switching a feature on, an approval or a monitoring check,
+can outlive the PS that led to it. If the team has a tracker, record it there. Otherwise keep it in one
+`follow-ups.md` in the roadmap root:
+
+````markdown
+# Follow-ups
+
+## fu-001: Enable CSV export in production
+
+```yaml
+status: open
+owner: platform team
+review_by: 2027-01-31
+specs: [ps-004]
+```
+
+Turn on the export setting after the January release, then export one sample project.
+````
+
+| Field       | Required                  | Value                                                       |
+| ----------- | ------------------------- | ----------------------------------------------------------- |
+| `status`    | Always                    | `open`, `blocked`, `done` or `dropped`                      |
+| `owner`     | Always                    | A role or team                                              |
+| `review_by` | When `open` or `blocked`  | The date to look at it again, as `YYYY-MM-DD`               |
+| `specs`     | No                        | The PS ids it relates to, in any status, including archived |
+| `evidence`  | When `done`               | One or more links or references                             |
+| `reason`    | When `blocked` or `dropped` | Plain text                                                |
+
+`fu-NNN` ids are permanent: keep resolved entries, and take the next id from the check. Name a follow-up in a
+work record's leftovers as `tracked in fu-NNN`. An overdue follow-up is a warning; follow-ups never block a
+release or reopen a PS. Keep personal, patient and secret data out of the file.
+
 ## Status
 
 | Status     | Meaning                                                           | Location          |
@@ -244,14 +279,17 @@ is required by DevSpark. Other tools may require changing them to `proposed`. Ne
 `proposed` until delivery starts.
 
 A PS is one shippable outcome, so its final merged PR closes it: `complete` is set once the work
-records that deliver it are merged and every `stage: post-deploy` item has recorded evidence. There is no
-partial status. Scope a work record does not finish becomes a new PS (or is dropped with a reason)
-before that record closes, never leftover text in the closed PS. A PS that bundles several shippable
+records that deliver it are merged. Deployment, activation, approval or monitoring work never keeps a PS open; it stays
+visible in its own record. There is no partial status. Each piece of scope a work record does not
+finish gets one disposition: `done`, `later slice` (a later PR of this same PS, only while the record does
+not close it), `moved to ps-NNN` (another PS), `tracked in <reference>` (work that is not development), or
+`dropped: <reason>`. It is never leftover text in the closed PS. A PS that bundles several shippable
 outcomes becomes an umbrella: it lists its slice PS ids in `slices`, carries no remaining-work list of
 its own, and closes when every slice is `complete` or `dropped`. `roadmap-check audit` reports a PS
 that should already be closed.
 
 Planning status is not delivery evidence. Merged is not necessarily deployed, deployed is not
 necessarily activated, and a complete capability may legitimately ship inactive. Code and Git evidence
-take precedence over a stale planning claim. Record only actual outstanding blockers, remove them when
+take precedence over a stale planning claim. `depends_on` means merged, not live: when a PS needs a
+prerequisite to be deployed or switched on, record that in `blockers`. Record only actual outstanding blockers, remove them when
 resolved, and describe independently startable portions in the item rather than inventing a gate.

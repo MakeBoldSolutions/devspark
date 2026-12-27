@@ -566,13 +566,20 @@ do not rediscover leftovers.
 |---|---|
 | Names a PS but has no `## Spec disposition` section | **`PRD7` (BLOCKING)** — the PR cannot say whether it finishes the spec |
 | `closes_ps` is missing or is not `yes` or `no` | **`PRD7` (BLOCKING)** |
-| A leftover is not `done`, `moved to ps-NN` (an id that exists in the roadmap) or `dropped: <reason>` | **`PRD7` (BLOCKING)** — leftover scope has no owner |
-| `closes_ps: yes` and the PR description or Handoff Notes do not name the spec closeout (the PS to close, and any `stage: post-deploy` evidence still owed) | **`PRD7` (BLOCKING)** — the spec would stay open after merge |
-| `closes_ps: no` with every leftover homed | OK — a slice PR; the leftovers are owned elsewhere |
-| `closes_ps: yes` and the closeout is named | OK — record `Spec closeout: <ps>; awaiting <evidence or none>` under Handoff Notes |
+| A leftover is not `done`, `later slice`, `moved to ps-NN` (an id that exists in the roadmap), `tracked in <reference>` or `dropped: <reason>` | **`PRD7` (BLOCKING)** — leftover scope has no owner |
+| A leftover is `moved to` the PS this record delivers | **`PRD7` (BLOCKING)** — with `closes_ps: yes` nothing would track it; with `no`, the row should say `later slice` |
+| `closes_ps: yes` with a `later slice` leftover | **`PRD7` (BLOCKING)** — closing the spec would lose it |
+| `tracked in` is used for unfinished development | **`PRD7` (BLOCKING)** — development belongs in a later slice or another PS |
+| A leftover is `moved to` a PS that is already `complete` or `dropped` | Ask the author to confirm the target; it cannot take new work |
+| `closes_ps: yes` and the PR description or Handoff Notes do not name the PS to close | **`PRD7` (BLOCKING)** — the spec would stay open after merge |
+| `closes_ps: no` with every leftover homed | OK — a slice PR; every leftover has an owner |
+| `closes_ps: yes` and the closeout is named | OK — record `Spec closeout: <ps>; carried forward: <open post-deploy items or none>` under Handoff Notes |
+
+Deployment, activation, approval or monitoring work never keeps a PS open; do not ask for post-deploy
+evidence before the spec closes.
 
 When a roadmap is configured, run the same `roadmap-check audit` used for `/devspark-roadmap` (add
-`--work-root` for the repositories involved) and cite its `disposition-*`, `leftover-target-missing` and
+`--work-root` for the repositories involved) and cite its `disposition-*`, `leftover-*`, `later-slice-*` and
 `ps-closable` findings instead of re-deriving them. The audit is evidence, not a gate; a PR is never
 blocked because another repository is unavailable.
 

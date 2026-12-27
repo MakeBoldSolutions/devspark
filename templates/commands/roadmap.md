@@ -28,6 +28,7 @@ for example:
 /devspark-roadmap what is ready to start?
 /devspark-roadmap review progress against what we delivered
 /devspark-roadmap mark ps-002 complete
+/devspark-roadmap which follow-ups are overdue?
 /devspark-roadmap check
 /devspark-roadmap --root ../planning/roadmap review progress
 ```
@@ -52,6 +53,11 @@ It keeps two artifacts with distinct responsibilities, and the template defines 
 - **Roadmap** (`ROADMAP_FILE`, normally `roadmap.md`, with its Prospective Specs): delivery strategy.
   Given what exists today, the most effective path to the Vision. It links the Vision rather than
   repeating it, and delivery specifications own execution detail.
+
+A roadmap may also keep **follow-ups** (`FOLLOW_UPS_FILE`, `follow-ups.md`): work that remains after the
+development merges, such as switching a feature on, an approval or a monitoring check. It is optional.
+When `FOLLOW_UPS_PRESENT` is `false`, mention follow-ups only when the developer asks for one or has
+such work with nowhere to record it.
 
 The structure, Prospective Spec (PS) shape, and status vocabulary are in
 `/.devspark/templates/roadmap-template.md` (installed) or `templates/roadmap-template.md` (source).
@@ -250,7 +256,8 @@ require migration or mark new items `ready`.
 
 **Evaluate dependencies and future health.** Explain which delivered prerequisites a PS relies on,
 which related technical debt it should leave cleaner, and which credible future options it must not
-close off. Do not create refactoring quotas, speculative abstractions, architecture scores, or debt
+close off. `depends_on` means merged, not live: when a PS needs a prerequisite to be deployed or switched
+on, record that in `blockers` and name where it is tracked. Do not create refactoring quotas, speculative abstractions, architecture scores, or debt
 approval gates.
 
 **Recommend what is ready.** `UNBLOCKED` lists `proposed` and existing `ready` items with no recorded
@@ -285,11 +292,18 @@ only, not every observation.
 `roadmap-check audit` (add `--work-root <dir or glob>` for each repository whose work records deliver
 the roadmap; the default is `.devspark.work/specs`) and report its findings: a work record with
 `closes_ps: yes` whose PS is still open (`ps-closable`), a Complete record whose leftovers are not all
-done, moved to an existing PS or dropped with a reason (`disposition-incomplete`,
-`leftover-target-missing`), an umbrella PS whose `slices` are all resolved (`ps-open-after-slices`), and
-an active PS no work record names (`ps-active-without-work`). For each closable PS, confirm the evidence
-(merged PR, and recorded evidence for every `stage: post-deploy` item) and then resolve it as below.
-Leftover scope becomes a new PS before the old one closes; never keep it open inside the closed PS.
+`done`, `later slice` (a later PR of the same PS), `moved to` another existing PS,
+`tracked in <reference>` (work that is not development) or `dropped:` with a reason
+(`disposition-incomplete`, `leftover-target-missing`), a leftover moved back to the PS its own record
+delivers (`leftover-moved-to-itself`), a closing record that leaves work for a later slice
+(`later-slice-in-closing-record`), an earlier slice's leftover that a closed PS never accounted for
+(`later-slice-unsettled`), an umbrella PS whose `slices` are all resolved (`ps-open-after-slices`),
+an active PS no work record names (`ps-active-without-work`), and an active PS whose records are all
+Complete although none closes it (`ps-idle`). For `ps-idle`, first check whether a repository was left out
+of the scan, then ask the developer whether to close the PS or start its next delivery. For each closable PS, confirm the
+merged PR and then resolve it as below, naming any open post-deploy items as carried forward in their own
+records. Deployment, activation, approval or monitoring work never keeps a PS open. Leftover development
+becomes a new PS before the old one closes; never keep it open inside the closed PS.
 An umbrella lists its slice PS ids in `slices` and has no remaining-work list of its own.
 
 **Resolve an item.** With the developer's confirmation, set `status: complete` (citing at least one
@@ -299,12 +313,30 @@ stage it under `specs/complete/`, unless the layout preserves paths. Staged item
 repoints this roadmap's links at the archived copies, so never edit them by hand. An external roadmap
 is archived only from its own planning repository.
 
+**Manage follow-ups.** List them from `FOLLOW_UPS`, overdue ones first (`follow-up-overdue`), with the
+owner and review date. Before you show or write an entry, read the template's Follow-ups section and use
+exactly its heading and fields. Write only after the developer agrees.
+
+- Offer `tracked in <reference>` first when the team already uses a tracker, and create `follow-ups.md` only
+  when the developer prefers it. Work tracked elsewhere needs no follow-up entry as well. Never create a
+  work item. If `follow-ups.md` already exists but holds
+  something else, say so and let the developer choose; do not add entries to it unasked.
+- Use `NEXT_FOLLOW_UP_ID`. Ids are permanent, so a resolved entry stays in the file.
+- Development work is never a follow-up; it belongs in a PS. A follow-up names its PSs in `specs`; a PS does
+  not list its follow-ups.
+- Keep an entry to a few lines. `owner` is a role or team. Never record personal, patient or secret data.
+- Set `done` only with `evidence` the developer gave you or you can cite: a link or a record.
+  When all you have is the developer's word, offer to add a reference, and otherwise record exactly that
+  (`confirmed by the developer, YYYY-MM-DD`), not the approval or check itself. Never state an approval,
+  deployment or check that the evidence does not show. `blocked` and `dropped` need a `reason`.
+- When an entry is overdue, ask for its outcome or a new review date. Never move the date on your own.
+
 ## Structural Check
 
 The script's `FINDINGS` are deterministic: duplicate ids, id and file-name mismatches, unsupported or
 malformed metadata, invalid status, missing dependencies, dependency cycles, broken local links,
-misplaced items, and obvious tracking disagreements such as a complete item without a delivery
-reference. Report errors and warnings plainly. Run the check again after any roadmap edit.
+misplaced items, malformed or overdue follow-ups, and obvious tracking disagreements such as a complete
+item without a delivery reference. Report errors and warnings plainly. Run the check again after any roadmap edit.
 
 Mechanical findings marked `repairable` (item placement, and links broken by a move) can be fixed with
 `roadmap-check repair` using the same resolved script as the check (team override if present), adding

@@ -9,6 +9,43 @@ All notable changes to DevSpark are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Two dispositions for work a branch leaves unfinished in a Prospective Spec. `later slice` keeps it for a
+  later pull request of the same spec. `tracked in <reference>` hands over work that is not development,
+  such as rollout, approval or monitoring, to an existing record.
+- `roadmap-check audit` reports `later-slice-in-closing-record` (error) and `later-slice-unsettled`
+  (warning), so a closed spec cannot lose what an earlier slice left behind.
+- Optional roadmap follow-ups. A `follow-ups.md` in the roadmap folder can hold work that remains after
+  merge, each entry with an owner and a review date. `roadmap-check check` validates the entries and warns
+  about overdue ones, `audit` checks that `tracked in fu-NNN` names a real entry, and `--as-of`
+  (`-AsOf`) sets the date to compare with. Teams that use a tracker do not need the file.
+
+### Changed
+
+- A Prospective Spec closes when its development work merges. The prompts, template and guide no longer ask
+  for post-deploy evidence first, which matches what the audit already reported. Pre-merge obligations and
+  the rules for recording post-deploy items are unchanged.
+- The roadmap guidance now says that `depends_on` means merged, not live.
+
+### Fixed
+
+- `roadmap-check audit` accepted a leftover that was moved to the same Prospective Spec its work record
+  delivers, so the work disappeared when the spec closed. It now reports `leftover-moved-to-itself`: an
+  error when the record closes the spec, otherwise a warning.
+- `roadmap-check audit` said nothing about an active spec whose scanned work records are all `Complete`
+  although none closes it. It now reports the warning `ps-idle`.
+
+### Upgrade Notes
+
+- No migration is needed. An older closing record that moved a leftover to its own spec now fails the
+  audit. Move the leftover to another spec, mark it `done`, or drop it with a reason.
+- When several repositories share a roadmap, upgrade all of them before using the new dispositions. An
+  older audit reports them as `disposition-incomplete`.
+- An existing `follow-ups.md` in a roadmap folder is left alone unless it has a `## fu-NNN` heading.
+
 ## [9.11.0] - 2026-12-15
 
 ### Added

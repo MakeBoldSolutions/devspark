@@ -6,6 +6,7 @@ param(
     [string[]]$Arguments,
     [string]$Root,
     [string[]]$WorkRoot,
+    [string]$AsOf,
     [switch]$Apply,
     [switch]$Json
 )
@@ -20,6 +21,7 @@ if (-not $python) {
 $engineArgs = @()
 if ($Root) { $engineArgs += @('--root', $Root) }
 foreach ($work in $WorkRoot) { $engineArgs += @('--work-root', $work) }
+if ($PSBoundParameters.ContainsKey('AsOf')) { $engineArgs += "--as-of=$AsOf" }
 if ($Apply) { $engineArgs += '--apply' }
 if ($Json) { $engineArgs += '--json' }
 $engineArgs += $Arguments
