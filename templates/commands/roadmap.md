@@ -325,9 +325,9 @@ exactly its heading and fields. Write only after the developer agrees.
 - Development work is never a follow-up; it belongs in a PS. A follow-up names its PSs in `specs`; a PS does
   not list its follow-ups.
 - Keep an entry to a few lines. `owner` is a role or team. Never record personal, patient or secret data.
-- Set `done` only with `evidence` the developer gave you or you can cite: a link, a record, or who confirmed
-  it and when. "It is finished" is not evidence; ask for it and leave the entry unchanged until you have it.
-  Never state an approval,
+- Set `done` only with `evidence` the developer gave you or you can cite: a link or a record.
+  When all you have is the developer's word, offer to add a reference, and otherwise record exactly that
+  (`confirmed by the developer, YYYY-MM-DD`), not the approval or check itself. Never state an approval,
   deployment or check that the evidence does not show. `blocked` and `dropped` need a `reason`.
 - When an entry is overdue, ask for its outcome or a new review date. Never move the date on your own.
 
