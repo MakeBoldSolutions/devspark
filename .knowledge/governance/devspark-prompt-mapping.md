@@ -386,7 +386,7 @@ bundles. A core-path entry is guidance, not a new constitutional obligation.
 |---|---|---|---|
 | **next** | Detects lifecycle state and dispatches the single next step | No — but it makes every other row optional to memorize | CORE HAPPY-PATH (the zero-knowledge entry point) |
 | **specify** | Understands new work and starts a bundle-free `work` branch | Yes, for new work | CORE HAPPY-PATH |
-| **roadmap** | Optional product Vision (`vision.md`, written only after developer confirmation) and the evidence-based path to it as right-sized Prospective Specs, with an optional `follow-ups.md` for work that remains after merge; writes only inside its planning root and never starts delivery | No — inert without a roadmap; `specify` reads a Prospective Spec only when one is named | OPTIONAL ADVANCED |
+| **roadmap** | Optional product Vision (`vision.md`, written only after developer confirmation) and the evidence-based path to it as right-sized Prospective Specs, with an optional `follow-ups.md` for work that remains after merge; progress reviews start from a read-only report of merged work; writes only inside its planning root and never starts delivery | No — inert without a roadmap; `specify` reads a Prospective Spec only when one is named | OPTIONAL ADVANCED |
 | **plan** | Design artifacts + bounded `.knowledge/` traversal | Existing v9.3 bundles; otherwise on request | OPTIONAL ADVANCED |
 | **implement** | Starts or resumes work; also executes legacy bundles | Yes | CORE HAPPY-PATH |
 | **verify** | Evidence phase + closeout phase, one invocation | Yes, where a proof mode is declared | CORE HAPPY-PATH |

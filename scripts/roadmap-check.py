@@ -14,6 +14,9 @@ Commands:
                  another existing spec, tracked elsewhere, or dropped with a reason, a closed spec with a
                  later slice nobody settled, an umbrella whose slices are all resolved, and an active spec
                  whose scanned records are all Complete although none closes it.
+  evidence       Read-only. List what merged on the default branch since the last recorded review (or
+                 --since) for each spec, and signal where the roadmap disagrees. Signals are prompts for
+                 a review: they never change the exit code. The code is in roadmap_evidence.py.
 
 A Prospective Spec closes when its development work merges. Deployment, activation, approval and
 monitoring never keep it open. An optional follow-ups.md in the roadmap root can hold that work as
@@ -699,6 +702,31 @@ class Roadmap:
         width = max([3, *(len(number) for number in found)])
         return f"fu-{max([0, *map(int, found)]) + 1:0{width}d}"
 
+    def record_files(self, patterns: list[str]) -> list[Path]:
+        records: list[Path] = []
+        for pattern in patterns or [DEFAULT_WORK]:
+            base = pattern if os.path.isabs(pattern) else os.path.join(self.repo, pattern)
+            for folder in sorted(glob.glob(base)):
+                records += sorted(Path(folder).glob("*/work.md"))
+        return records
+
+    def work_records(self, patterns: list[str]) -> list[dict[str, object]]:
+        """The spec each work record names, with the record's own status."""
+        found: list[dict[str, object]] = []
+        for record in self.record_files(patterns):
+            text = read_text(record)
+            section, status = DISPOSITION.search(text), WORK_STATUS.search(text)
+            named = (DISPOSITION_PS.search(section.group(1)) if section else None) or WORK_SOURCE.search(text)
+            if named:
+                state = status.group(1).strip() if status else ""
+                found.append({
+                    "id": canonical_id(named.group(1).lower(), self.legacy_ids),
+                    "path": os.path.relpath(record, self.repo).replace(os.sep, "/"),
+                    "status": state,
+                    "complete": state.lower().startswith("complete"),
+                })
+        return found
+
     def audit(self, patterns: list[str]) -> list[dict[str, str]]:
         """Compare spec status with the work records that deliver it. Reads only; never changes a status."""
         found: list[dict[str, str]] = []
@@ -710,11 +738,7 @@ class Roadmap:
         def report(code: str, severity: str, where: str, message: str) -> None:
             found.append({"code": code, "severity": severity, "path": where, "message": message})
 
-        records: list[Path] = []
-        for pattern in patterns or [DEFAULT_WORK]:
-            base = pattern if os.path.isabs(pattern) else os.path.join(self.repo, pattern)
-            for folder in sorted(glob.glob(base)):
-                records += sorted(Path(folder).glob("*/work.md"))
+        records = self.record_files(patterns)
         referenced: set[str] = set()
         accounted: set[str] = set()  # specs an unfinished or closing record still accounts for
         closed: set[str] = set()  # specs a Complete record closes
@@ -1003,13 +1027,15 @@ def write_text(root: Path, path: Path, text: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("check", "repair", "locate", "audit"))
+    parser.add_argument("command", choices=("check", "repair", "locate", "audit", "evidence"))
     parser.add_argument("id", nargs="?", default="")
     parser.add_argument("--root", default="", help="roadmap root (default: devspark.json roadmap.root, else .devspark.work/roadmap)")
     parser.add_argument("--repo-root", default="")
     parser.add_argument("--work-root", action="append", default=[], help="audit: directory of <branch>/work.md records or a glob; repeatable (default: .devspark.work/specs)")
     parser.add_argument("--apply", action="store_true", help="repair: perform the planned mechanical repairs")
-    parser.add_argument("--as-of", default=None, help="date to compare follow-up review dates with, YYYY-MM-DD (default: today)")
+    parser.add_argument("--as-of", default=None, help="date to use as today, YYYY-MM-DD: for follow-up review dates and the evidence window")
+    parser.add_argument("--since", default=None, help="evidence: start after this commit, or on this date (YYYY-MM-DD)")
+    parser.add_argument("--ref", default=None, help="evidence: branch or commit to read (default: the remote's default branch)")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
@@ -1017,6 +1043,8 @@ def main() -> int:
         as_of = iso_date(args.as_of)
         if args.as_of is not None and as_of is None:
             raise UsageError(f"--as-of {args.as_of!r} must be a date written YYYY-MM-DD")
+        if args.command != "evidence" and (args.since is not None or args.ref is not None):
+            raise UsageError("--since and --ref apply only to evidence")
         repo = repository_root(args.repo_root)
         root, source = resolve_root(repo, args.root)
         roadmap = Roadmap(repo, root, source, as_of)
@@ -1064,6 +1092,16 @@ def main() -> int:
             payload["AUDIT"] = audit
             payload["OK"] = not any(f["severity"] == "error" for f in audit)
             code = 0 if payload["OK"] else 1
+        elif args.command == "evidence":
+            code = 0
+            payload["OK"] = True
+            if roadmap.present:
+                import roadmap_evidence  # only this command needs it
+
+                try:
+                    payload.update(roadmap_evidence.collect(roadmap, args.since, args.ref, roadmap.as_of, args.work_root, sys.modules[__name__]))
+                except roadmap_evidence.EvidenceError as error:
+                    raise UsageError(str(error)) from error
         elif args.command == "repair":
             planned, moves, rewrites, refused = plan_repairs(roadmap) if roadmap.present else ([], {}, {}, [])
             payload["REPAIRS"] = planned
@@ -1092,6 +1130,11 @@ def print_report(payload: dict[str, object]) -> None:
     print(f"roadmap {payload['COMMAND']}: {payload['ROADMAP_ROOT']} ({payload['ROOT_SOURCE']}{', external' if payload['EXTERNAL'] else ''})")
     if not payload["PRESENT"]:
         print("  no roadmap at this location (optional; nothing to check)")
+        return
+    if payload["COMMAND"] == "evidence":
+        import roadmap_evidence
+
+        roadmap_evidence.print_evidence(payload)
         return
     print(f"  vision: {payload['VISION_FILE']} ({'present' if payload['VISION_PRESENT'] else 'not established'})")
     auditing = payload["COMMAND"] == "audit"

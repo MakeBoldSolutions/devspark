@@ -4,6 +4,7 @@ type: authoritative-reference
 title: "Roadmap consistency checks"
 appliesTo:
   - scripts/roadmap-check.py
+  - scripts/roadmap_evidence.py
   - scripts/bash/roadmap-check.sh
   - scripts/powershell/roadmap-check.ps1
   - templates/commands/roadmap.md
@@ -21,6 +22,7 @@ and PowerShell entry points.
 - `locate <id>` reports one Prospective Spec and the status of its dependencies.
 - `audit` compares each Prospective Spec's status with the work records that deliver it. It also reports
   unfinished work that has no owner, and active specs that no scanned record is still delivering.
+- `evidence` lists what merged for each Prospective Spec and where the roadmap disagrees.
 - `repair` plans mechanical fixes to item placement and broken local links. It writes only with
   `--apply`, and only inside the roadmap folder.
 
@@ -38,6 +40,19 @@ leftover tracked in a follow-up that does not exist.
 A `follow-ups.md` with no such entry heading, or one configured as the overview or Vision, is not DevSpark's:
 it is never reported, link-checked or rewritten. When it is in use, its links are repaired like those of other
 roadmap files. It is never archived and never blocks a release.
+
+## Merged-work evidence
+
+`evidence` reads the first-parent history of the remote's default branch as last fetched. It starts at
+`--since`, else the commit recorded under `## Evidence Reviewed` in the overview, else 30 days ago.
+
+A commit is strong evidence for a spec when its subject names the spec and it changes something beyond
+planning, Knowledge or archive files, or when the spec's `delivery` lists it. Reverts, `docs:` commits,
+commits naming more than three specs, and the commit that adds the spec are weak. Only strong evidence can
+suggest that a status or delivery list is out of date.
+
+Signals are questions for a person, so they never change the exit code. When history cannot be read, the
+command fails instead of reporting that nothing merged.
 
 ## Boundaries
 
