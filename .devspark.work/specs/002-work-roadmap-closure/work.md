@@ -34,8 +34,11 @@ default that applies otherwise.
 
 ## Current implementation status
 
-Specifications drafted. No code, prompt, test or Knowledge has changed.
+- Slice A of `spec.md` (audit gaps) is implemented: `leftover-moved-to-itself` and `ps-idle`, with tests,
+  the `/devspark-roadmap` prompt, the roadmap guide, Knowledge and an Unreleased changelog entry.
+- Slices B and C are not started. Until B lands, both messages advise moving a leftover to another spec,
+  because `later slice` does not exist yet. B must update those messages.
 
 ## Next useful action
 
-Developer reviews both specifications, then `/devspark-implement` starts slice A of `spec.md`.
+Start slice B: one closing rule everywhere, plus `later slice` and `tracked in`.

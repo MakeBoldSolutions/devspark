@@ -285,9 +285,12 @@ only, not every observation.
 `roadmap-check audit` (add `--work-root <dir or glob>` for each repository whose work records deliver
 the roadmap; the default is `.devspark.work/specs`) and report its findings: a work record with
 `closes_ps: yes` whose PS is still open (`ps-closable`), a Complete record whose leftovers are not all
-done, moved to an existing PS or dropped with a reason (`disposition-incomplete`,
-`leftover-target-missing`), an umbrella PS whose `slices` are all resolved (`ps-open-after-slices`), and
-an active PS no work record names (`ps-active-without-work`). For each closable PS, confirm the evidence
+done, moved to another existing PS or dropped with a reason (`disposition-incomplete`,
+`leftover-target-missing`), a leftover moved back to the PS its own record delivers
+(`leftover-moved-to-itself`), an umbrella PS whose `slices` are all resolved (`ps-open-after-slices`),
+an active PS no work record names (`ps-active-without-work`), and an active PS whose records are all
+Complete although none closes it (`ps-idle`). For `ps-idle`, first check whether a repository was left out
+of the scan, then ask the developer whether to close the PS or start its next delivery. For each closable PS, confirm the evidence
 (merged PR, and recorded evidence for every `stage: post-deploy` item) and then resolve it as below.
 Leftover scope becomes a new PS before the old one closes; never keep it open inside the closed PS.
 An umbrella lists its slice PS ids in `slices` and has no remaining-work list of its own.

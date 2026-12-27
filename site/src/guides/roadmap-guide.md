@@ -292,7 +292,12 @@ A PS that bundles several shippable outcomes becomes an **umbrella**. It lists i
 roadmap-check.sh audit --work-root '../*/.devspark.work/specs'
 ```
 
-It reports a closing work record whose PS is still open (`ps-closable`), a `Complete` record with an unhomed leftover (`disposition-incomplete`, `leftover-target-missing`), an umbrella whose slices are all resolved (`ps-open-after-slices`), and an active PS no work record names (`ps-active-without-work`, a warning). It reads only and never changes a status; closing a PS is still the confirmed `mark ps-NNN complete`.
+It reports a closing work record whose PS is still open (`ps-closable`), a `Complete` record with an unhomed leftover (`disposition-incomplete`, `leftover-target-missing`), an umbrella whose slices are all resolved (`ps-open-after-slices`), an active PS no work record names (`ps-active-without-work`, a warning), and two ways work can go missing:
+
+- **`leftover-moved-to-itself`**: a leftover is "moved" to the same PS its record delivers. This is an error when the record closes that PS, because nothing would track the leftover afterward. Otherwise it is a warning. Move the leftover to another PS.
+- **`ps-idle`** (a warning): the PS is active, but every record that names it is `Complete` and none closes it. Close the PS, or start its next delivery. If another repository delivers it, add that repository with `--work-root` first.
+
+The audit reads only and never changes a status; closing a PS is still the confirmed `mark ps-NNN complete`.
 
 ## Resolving and archiving
 

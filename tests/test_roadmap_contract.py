@@ -752,6 +752,71 @@ def test_audit_reports_an_umbrella_whose_slices_are_all_resolved(repo: Path) -> 
     assert code == 1 and "missing-slice" in codes(payload, "error")
 
 
+@pytest.mark.parametrize("status", ["Complete", "In Progress"])
+@pytest.mark.parametrize(("closes", "severity"), [("yes", "error"), ("no", "warning"), ("undecided", "warning")])
+def test_audit_reports_a_leftover_moved_to_the_spec_its_own_record_delivers(repo: Path, status: str, closes: str, severity: str) -> None:
+    prospective(repo / ROADMAP, "ps-001", "outcome", "active")
+    work_record(repo, "001-work-slice", status, "ps-001", closes, [("bulk import", "moved to PS-001")])
+
+    _, payload = check(repo, "audit")
+    found = [f for f in payload["AUDIT"] if f["code"] == "leftover-moved-to-itself"]
+    assert [f["severity"] for f in found] == [severity]
+    assert "bulk import" in found[0]["message"] and "ps-001" in found[0]["message"]
+
+
+def test_audit_still_reports_a_self_move_after_the_spec_is_closed(repo: Path) -> None:
+    prospective(repo / ROADMAP, "ps-001", "outcome", "complete", folder="specs/complete", delivery=["main"])
+    work_record(repo, "001-work-final", "Complete", "ps-001", "yes", [("bulk import", "moved to ps-001")])
+
+    assert audit_codes(repo) == {"error": {"leftover-moved-to-itself"}, "warning": set()}
+
+
+def test_audit_recognizes_a_self_move_through_a_legacy_id(repo: Path) -> None:
+    root = repo / ROADMAP
+    write(root / ".devspark-roadmap.json", json.dumps({"legacy_ids": True}))
+    prospective(root, "ps-007", "outcome", "active")
+    work_record(repo, "001-work-final", "Complete", "ps-007", "yes", [("bulk import", "moved to PS-07")])
+
+    assert "leftover-moved-to-itself" in audit_codes(repo)["error"]
+
+
+def test_audit_reports_an_active_spec_that_no_record_is_still_delivering(repo: Path) -> None:
+    root = repo / ROADMAP
+    prospective(root, "ps-001", "outcome", "active")
+    work_record(repo, "001-work-slice", "Complete", "ps-001", "no", [("none", "-")])
+
+    def idle() -> list[dict]:
+        code, payload = check(repo, "audit")
+        found = [f for f in payload["AUDIT"] if f["code"] == "ps-idle"]
+        assert code == 0 and payload["OK"] is True
+        assert all(f["severity"] == "warning" and f["path"] == "specs/ps-001-outcome.md" for f in found)
+        return found
+
+    (finding,) = idle()
+    assert "may be ready to close" in finding["message"] and "only the scanned work records" in finding["message"]
+
+    work_record(repo, "001-work-slice", "Complete", "ps-001", "no", [("bulk import", "moved to ps-001"), ("docs", "done")])
+    (finding,) = idle()
+    assert "bulk import" in finding["message"] and "docs" not in finding["message"] and "ready to close" not in finding["message"]
+
+    work_record(repo, "002-work-slice", "In Progress", "ps-001", "no", [("none", "-")])
+    assert idle() == []
+
+
+def test_audit_never_calls_a_closing_umbrella_or_unstarted_spec_idle(repo: Path) -> None:
+    root = repo / ROADMAP
+    prospective(root, "ps-001", "closing", "active")
+    prospective(root, "ps-002", "umbrella", "active", slices=["ps-003"])
+    prospective(root, "ps-003", "unstarted", "proposed")
+    prospective(root, "ps-004", "unnamed", "active")
+    work_record(repo, "001-work-slice", "Complete", "ps-001", "no", [("none", "-")])
+    work_record(repo, "002-work-final", "Complete", "ps-001", "yes", [("none", "-")])
+    work_record(repo, "003-work-umbrella", "Complete", "ps-002", "no", [("none", "-")])
+    work_record(repo, "004-work-early", "Complete", "ps-003", "no", [("none", "-")])
+
+    assert audit_codes(repo) == {"error": {"ps-closable"}, "warning": {"ps-active-without-work"}}
+
+
 def test_audit_is_read_only_and_inert_without_work_records(repo: Path) -> None:
     prospective(repo / ROADMAP, "ps-001", "outcome", "active")
     before = tree(repo)

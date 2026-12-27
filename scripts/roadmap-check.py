@@ -10,8 +10,9 @@ Commands:
   audit          Read-only. Compare Prospective Spec status with the work records that deliver it
                  (--work-root, repeatable; a directory of <branch>/work.md records or a glob). Reports
                  a spec whose closing work is Complete but whose status is still open, a Complete
-                 record whose leftovers are not all done, moved to an existing spec, or dropped with a
-                 reason, and an umbrella whose slices are all resolved.
+                 record whose leftovers are not all done, moved to another existing spec, or dropped with
+                 a reason, an umbrella whose slices are all resolved, and an active spec whose scanned
+                 records are all Complete although none closes it.
 
 The roadmap root is --root, else `roadmap.root` in .devspark.work/devspark.json, else
 .devspark.work/roadmap/. A missing roadmap is a normal state, never an error. Nothing here reads
@@ -532,6 +533,8 @@ class Roadmap:
             for folder in sorted(glob.glob(base)):
                 records += sorted(Path(folder).glob("*/work.md"))
         referenced: set[str] = set()
+        accounted: set[str] = set()  # specs an unfinished or closing record still accounts for
+        unowned: dict[str, list[str]] = {}  # spec -> leftovers its own records moved back to it
         for record in records:
             where = os.path.relpath(record, self.repo).replace(os.sep, "/")
             text = read_text(record)
@@ -541,15 +544,21 @@ class Roadmap:
             source = WORK_SOURCE.search(text)
             if not section:
                 if source:
-                    referenced.add(canonical_id(source.group(1).lower(), self.legacy_ids))
-                    if complete:
+                    named = canonical_id(source.group(1).lower(), self.legacy_ids)
+                    referenced.add(named)
+                    if not complete:
+                        accounted.add(named)
+                    else:
                         report("work-record-no-disposition", "warning", where, f"names {source.group(1).lower()} but has no Spec disposition section")
                 continue
             body = section.group(1)
             ps_match, closes_match = DISPOSITION_PS.search(body), DISPOSITION_CLOSES.search(body)
             identity = canonical_id(ps_match.group(1).lower(), self.legacy_ids) if ps_match else ""
+            closes = bool(closes_match) and closes_match.group(1).lower() == "yes"  # type: ignore[union-attr]
             if identity:
                 referenced.add(identity)
+                if closes or not complete:
+                    accounted.add(identity)
                 if not status_of(identity):
                     report("disposition-unknown-ps", "error", where, f"Spec disposition names {identity}, which is not in this roadmap")
             elif complete:
@@ -567,9 +576,14 @@ class Roadmap:
                     target = canonical_id(moved.group(1).lower(), self.legacy_ids)
                     if not status_of(target):
                         report("leftover-target-missing", "error", where, f"leftover '{leftover}' moves to {target}, which is not in this roadmap")
+                    elif target == identity and closes:
+                        report("leftover-moved-to-itself", "error", where, f"leftover '{leftover}' moves to {target}, the spec this record closes, so nothing would track it; finish it, move it to another spec, or drop it with a reason")
+                    elif target == identity:
+                        unowned.setdefault(identity, []).append(leftover)
+                        report("leftover-moved-to-itself", "warning", where, f"leftover '{leftover}' moves to {target}, the spec this record already delivers; move it to another spec so that it has an owner")
                 elif complete and not (LEFTOVER_DONE.match(disposition) or LEFTOVER_DROPPED.match(disposition)):
                     report("disposition-incomplete", "error", where, f"leftover '{leftover}' is not done, moved to a ps id, or dropped with a reason")
-            if complete and closes_match and closes_match.group(1).lower() == "yes" and identity and status_of(identity) and status_of(identity) not in RESOLVED:
+            if complete and closes and identity and status_of(identity) and status_of(identity) not in RESOLVED:
                 report("ps-closable", "error", where, f"closes {identity}, which is still {status_of(identity)}; close the spec")
         for item in self.items:
             identity = str(item["id"])
@@ -578,6 +592,10 @@ class Roadmap:
                 report("ps-open-after-slices", "error", str(item["path"]), f"{identity} is {item['status']} but every slice is resolved; close the umbrella")
             if records and item["status"] == "active" and not slices and identity not in referenced:
                 report("ps-active-without-work", "warning", str(item["path"]), f"{identity} is active but no scanned work record names it")
+            if item["status"] == "active" and not slices and identity in referenced and identity not in accounted:
+                remaining = ", ".join(f"'{leftover}'" for leftover in unowned.get(identity, []))
+                state = f"these leftovers have no owner: {remaining}" if remaining else "no leftover is assigned back to it, so it may be ready to close"
+                report("ps-idle", "warning", str(item["path"]), f"{identity} is active, but every record that names it is Complete and none closes it; {state} (only the scanned work records were considered)")
         return found
 
     def payload(self, command: str) -> dict[str, object]:

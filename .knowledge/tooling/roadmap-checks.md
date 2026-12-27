@@ -19,7 +19,8 @@ and PowerShell entry points.
 
 - `check` lists the Prospective Specs and reports structural problems.
 - `locate <id>` reports one Prospective Spec and the status of its dependencies.
-- `audit` compares each Prospective Spec's status with the work records that deliver it.
+- `audit` compares each Prospective Spec's status with the work records that deliver it. It also reports
+  unfinished work that has no owner, and active specs that no scanned record is still delivering.
 - `repair` plans mechanical fixes to item placement and broken local links. It writes only with
   `--apply`, and only inside the roadmap folder.
 

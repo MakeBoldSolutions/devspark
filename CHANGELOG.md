@@ -9,6 +9,21 @@ All notable changes to DevSpark are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `roadmap-check audit` accepted a leftover that was moved to the same Prospective Spec its work record
+  delivers, so the work disappeared when the spec closed. It now reports `leftover-moved-to-itself`: an
+  error when the record closes the spec, otherwise a warning.
+- `roadmap-check audit` said nothing about an active spec whose scanned work records are all `Complete`
+  although none closes it. It now reports the warning `ps-idle`.
+
+### Upgrade Notes
+
+- No migration is needed. An older closing record that moved a leftover to its own spec now fails the
+  audit. Move the leftover to another spec, mark it `done`, or drop it with a reason.
+
 ## [9.11.0] - 2026-12-15
 
 ### Added
