@@ -890,6 +890,195 @@ def test_audit_is_read_only_and_inert_without_work_records(repo: Path) -> None:
     assert tree(repo) == before
 
 
+# Follow-ups ----------------------------------------------------------------------------------------
+
+
+def follow_up(identity: str = "fu-001", title: str = "Enable export", prose: str = "Turn the setting on.", **fields: str) -> str:
+    values = {"status": "open", "owner": "platform team", "review_by": "2027-01-31", **fields}
+    lines = "".join(f"{key}: {value}\n" for key, value in values.items() if value != "")
+    return f"## {identity}: {title}\n\n```yaml\n{lines}```\n\n{prose}\n\n"
+
+
+def follow_ups(repo: Path, *entries: str) -> Path:
+    path = repo / ROADMAP / "follow-ups.md"
+    write(path, "# Follow-ups\n\n" + "".join(entries))
+    return path
+
+
+def as_of(repo: Path, date: str = "2027-01-31", command: str = "check", *args: str) -> tuple[int, dict]:
+    return check(repo, command, *args, "--as-of", date)
+
+
+def test_follow_ups_are_reported_and_located_from_the_specs_they_name(repo: Path) -> None:
+    root = repo / ROADMAP
+    prospective(root, "ps-001", "outcome", "complete", folder="specs/complete", delivery=["main"])
+    prospective(root, "ps-002", "other")
+    _, before = check(repo, "check")
+    assert before["FOLLOW_UPS_FILE"] == "follow-ups.md" and before["FOLLOW_UPS_PRESENT"] is False
+    assert before["FOLLOW_UPS"] == [] and before["NEXT_FOLLOW_UP_ID"] == "fu-001"
+
+    follow_ups(
+        repo,
+        follow_up(specs="[ps-001]", prose="Replaces fu-007. See [the spec](specs/complete/ps-001-outcome.md)."),
+        follow_up("fu-002", "Approve wording", status="done", review_by="", evidence="[https://example.invalid/1]"),
+    )
+    code, payload = as_of(repo)
+    assert code == 0 and payload["FINDINGS"] == [] and payload["FOLLOW_UPS_PRESENT"] is True
+    assert payload["FOLLOW_UPS"][0] == {
+        "id": "fu-001",
+        "title": "Enable export",
+        "status": "open",
+        "owner": "platform team",
+        "review_by": "2027-01-31",
+        "specs": ["ps-001"],
+        "evidence": [],
+        "reason": "",
+    }
+    assert payload["NEXT_FOLLOW_UP_ID"] == "fu-008"
+    assert {k: v for k, v in payload.items() if "FOLLOW_UP" not in k} == {k: v for k, v in before.items() if "FOLLOW_UP" not in k}
+
+    assert [f["id"] for f in as_of(repo, "2027-01-31", "locate", "ps-001")[1]["FOLLOW_UPS"]] == ["fu-001"]
+    assert as_of(repo, "2027-01-31", "locate", "ps-002")[1]["FOLLOW_UPS"] == []
+
+
+def test_an_overdue_follow_up_is_a_warning_that_names_its_owner_and_specs(repo: Path) -> None:
+    prospective(repo / ROADMAP, "ps-001", "outcome", "complete", folder="specs/complete", delivery=["main"])
+    follow_ups(
+        repo,
+        follow_up(specs="[ps-001]"),
+        follow_up("fu-002", status="blocked", reason="waiting for approval"),
+        follow_up("fu-003", status="done", evidence="release notes"),
+        follow_up("fu-004", status="dropped", reason="no longer needed"),
+    )
+
+    assert as_of(repo, "2027-01-31")[1]["FINDINGS"] == []
+    code, payload = as_of(repo, "2027-02-01")
+    assert code == 0 and codes(payload) == {"follow-up-overdue"} == codes(payload, "warning")
+    assert [f["message"].split()[0] for f in payload["FINDINGS"]] == ["fu-001", "fu-002"]
+    assert "platform team" in payload["FINDINGS"][0]["message"] and "ps-001" in payload["FINDINGS"][0]["message"]
+
+
+@pytest.mark.parametrize(
+    ("entry", "expected"),
+    [
+        ("## fu-001: No block\n\nProse only.\n", "follow-up-malformed"),
+        ("## fu-001: Open block\n\n```yaml\nstatus: open\n", "follow-up-malformed"),
+        ("## fu-001: List\n\n```yaml\n- open\n```\n", "follow-up-malformed"),
+        ("## fu-001: Bad YAML\n\n```yaml\nstatus: [open\n```\n", "follow-up-malformed"),
+        (follow_up(review_by="2027-02-30"), "follow-up-malformed"),
+        (follow_up(review_by="2027-1-5"), "follow-up-malformed"),
+        (follow_up(review_by="2027-01-05T10:00:00"), "follow-up-malformed"),
+        (follow_up(owner="[a, b]"), "follow-up-malformed"),
+        (follow_up(specs="[export]"), "follow-up-malformed"),
+        (follow_up(evidence="{a: b}"), "follow-up-malformed"),
+        (follow_up() + "### fu-002: Wrong level\n", "follow-up-malformed"),
+        (follow_up() + "## fu-2: Short id\n", "follow-up-malformed"),
+        (follow_up() + "## FU-002: Capitals\n", "follow-up-malformed"),
+        (follow_up(status=""), "follow-up-missing-field"),
+        (follow_up(owner=""), "follow-up-missing-field"),
+        (follow_up(review_by=""), "follow-up-missing-field"),
+        (follow_up(status="done"), "follow-up-missing-field"),
+        (follow_up(status="done", evidence='[" "]'), "follow-up-missing-field"),
+        (follow_up(status="blocked"), "follow-up-missing-field"),
+        (follow_up(status="dropped"), "follow-up-missing-field"),
+        (follow_up(status="later"), "follow-up-invalid-status"),
+        (follow_up(specs="[ps-099]"), "follow-up-unknown-ps"),
+        (follow_up() + follow_up(), "follow-up-duplicate-id"),
+    ],
+)
+def test_follow_up_errors_are_reported_precisely(repo: Path, entry: str, expected: str) -> None:
+    prospective(repo / ROADMAP, "ps-001", "outcome")
+    follow_ups(repo, entry)
+
+    code, payload = as_of(repo)
+    assert code == 1 and [f["code"] for f in payload["FINDINGS"]] == [expected]
+    assert payload["FINDINGS"][0]["path"] == "follow-ups.md" and "fu-" in payload["FINDINGS"][0]["message"].lower()
+    assert payload["UNBLOCKED"] == ["ps-001"]
+
+
+def test_a_quoted_date_and_an_archived_spec_are_accepted_and_an_unknown_field_warns(repo: Path) -> None:
+    root = repo / ROADMAP
+    write(root / "roadmap.md", "# Roadmap\n\n## Delivered\n\n- [ps-001-old](../../.archive/2026-01-01/ps-001-old.md) — complete; archived\n")
+    follow_ups(repo, follow_up(review_by='"2027-01-31"', specs="[ps-001]", priority="high"))
+
+    code, payload = as_of(repo)
+    assert code == 0 and codes(payload) == {"unsupported-field"} == codes(payload, "warning")
+
+
+@pytest.mark.parametrize("content", [b"# Notes\n\n[gone](missing.md)\n\n```markdown\n## fu-001: Example\n```\n", b"caf\xe9 notes\n"])
+def test_an_unrelated_follow_ups_file_is_left_alone(repo: Path, content: bytes) -> None:
+    root = repo / ROADMAP
+    prospective(root, "ps-001", "outcome", "complete", delivery=["main"])
+    _, before = check(repo, "check")
+    (root / "follow-ups.md").write_bytes(content)
+
+    assert check(repo, "check")[1] == before
+    check(repo, "repair", "--apply")
+    assert (root / "follow-ups.md").read_bytes() == content
+
+
+def test_an_unreadable_follow_ups_file_in_use_is_reported_and_never_rewritten(repo: Path) -> None:
+    prospective(repo / ROADMAP, "ps-001", "outcome", "complete", delivery=["main"])
+    path = follow_ups(repo, follow_up())
+    content = path.read_bytes() + b"caf\xe9 [x](specs/ps-001-outcome.md)\n"
+    path.write_bytes(content)
+
+    assert "follow-up-malformed" in codes(as_of(repo)[1], "error")
+    check(repo, "repair", "--apply")
+    assert path.read_bytes() == content
+
+
+def test_a_configured_overview_named_follow_ups_is_not_a_tracker(repo: Path) -> None:
+    write(repo / ROADMAP / ".devspark-roadmap.json", json.dumps({"overview": "follow-ups.md"}))
+    write(repo / ROADMAP / "follow-ups.md", "# Roadmap\n\n## fu-001: A theme\n")
+
+    code, payload = check(repo, "check")
+    assert code == 0 and payload["FINDINGS"] == [] and payload["FOLLOW_UPS_PRESENT"] is False
+
+
+def test_repair_keeps_follow_up_links_current(repo: Path) -> None:
+    prospective(repo / ROADMAP, "ps-001", "outcome", "complete", delivery=["main"])
+    path = follow_ups(repo, follow_up(prose="See [the spec](specs/ps-001-outcome.md)."))
+
+    check(repo, "repair", "--apply")
+    assert "(specs/complete/ps-001-outcome.md)" in path.read_text(encoding="utf-8")
+
+
+def test_audit_checks_that_a_named_follow_up_exists(repo: Path) -> None:
+    prospective(repo / ROADMAP, "ps-001", "outcome", "complete", folder="specs/complete", delivery=["main"])
+    follow_ups(repo, follow_up())
+    work_record(repo, "001-work-final", "Complete", "ps-001", "yes", [("switch on", "tracked in fu-001, after release"), ("sign-off", "tracked in FU-900")])
+    assert audit_codes(repo) == {"error": set(), "warning": set()}
+
+    work_record(repo, "001-work-final", "Complete", "ps-001", "yes", [("switch on", "tracked in fu-009")])
+    assert audit_codes(repo) == {"error": {"leftover-target-missing"}, "warning": set()}
+
+
+@pytest.mark.parametrize("value", ["", "tomorrow", "2027-02-30", "20270131"])
+def test_an_invalid_as_of_date_is_a_usage_error(repo: Path, value: str) -> None:
+    code, payload = as_of(repo, value)
+    assert code == 2 and "--as-of" in payload["ERROR"]
+
+
+def test_the_published_follow_up_example_is_valid(repo: Path) -> None:
+    template = (ROOT / "templates" / "roadmap-template.md").read_text(encoding="utf-8")
+    example = template.split("## Follow-ups (`follow-ups.md`)", 1)[1].split("````markdown\n", 1)[1].split("````", 1)[0]
+    prospective(repo / ROADMAP, "ps-004", "export")
+    write(repo / ROADMAP / "follow-ups.md", example)
+
+    _, payload = as_of(repo, "2027-01-01")
+    assert payload["FINDINGS"] == [] and len(payload["FOLLOW_UPS"]) == 1
+
+
+def test_follow_up_guidance_prefers_an_existing_tracker_and_needs_a_durable_file() -> None:
+    prompt = command("roadmap")
+    contract = " ".join((ROOT / "templates" / "closeout-contract.md").read_text(encoding="utf-8").split())
+
+    assert "Offer `tracked in <reference>` first when the team already uses a tracker" in prompt
+    assert "Never create a work item" in prompt
+    assert "a roadmap follow-up (`fu-NNN`) whose file Git tracks" in contract
+
+
 # Wrappers --------------------------------------------------------------------------------------------
 
 
@@ -898,11 +1087,13 @@ def test_powershell_wrapper_matches_the_engine(repo: Path) -> None:
     if not pwsh:
         pytest.skip("pwsh is not installed")
     prospective(repo / ROADMAP, "ps-001", "base")
-    _, direct = check(repo, "check")
+    follow_ups(repo, follow_up())
+    _, direct = as_of(repo, "2027-02-01")
+    assert codes(direct) == {"follow-up-overdue"}
 
     declared = declared_check("ps")
     result = subprocess.run(
-        [pwsh, "-NoProfile", "-File", *declared, "--repo-root", str(repo)],
+        [pwsh, "-NoProfile", "-File", *declared, "-AsOf", "2027-02-01", "--repo-root", str(repo)],
         cwd=repo,
         capture_output=True,
         text=True,
@@ -943,9 +1134,11 @@ def test_bash_wrapper_matches_the_engine(repo: Path) -> None:
     if probe.returncode != 0:
         pytest.skip("this bash has no python3 with PyYAML")
     prospective(repo / ROADMAP, "ps-001", "base")
-    _, direct = check(repo, "check")
+    follow_ups(repo, follow_up())
+    _, direct = as_of(repo, "2027-02-01")
+    assert codes(direct) == {"follow-up-overdue"}
 
-    result = subprocess.run([bash, *declared_check("sh")], cwd=repo, capture_output=True, text=True, timeout=TIMEOUT)
+    result = subprocess.run([bash, *declared_check("sh"), "--as-of", "2027-02-01"], cwd=repo, capture_output=True, text=True, timeout=TIMEOUT)
 
     assert result.returncode == 0, result.stderr
     assert {k: v for k, v in json.loads(result.stdout).items() if k not in ("REPO_ROOT", "ROADMAP_ROOT")} == {
@@ -1120,6 +1313,16 @@ def test_release_archival_relinks_roadmap_links_and_preserves_everything_else(re
     after = tree(release_repo)
     rerun_code, rerun = release(release_repo, "apply", "--include-roadmap")
     assert rerun_code == 0 and rerun["ROADMAP_RELINKED"] == [] and tree(release_repo) == after
+
+
+def test_release_relinks_follow_ups_and_is_never_blocked_by_them(release_repo: Path) -> None:
+    prospective(release_repo / ROADMAP, "ps-001", "outcome", "complete", folder="specs/complete", delivery=["main"])
+    path = follow_ups(release_repo, follow_up(status="later", prose="See [the spec](specs/complete/ps-001-outcome.md)."))
+    commit(release_repo, "roadmap")
+
+    code, _ = release(release_repo, "apply", "--include-roadmap")
+    text = path.read_text(encoding="utf-8")
+    assert code == 0 and f".archive/{DATE}/roadmap/specs/complete/ps-001-outcome.md" in text and "status: later" in text
 
 
 def test_release_records_an_unlinked_archived_item_so_its_id_stays_traceable(release_repo: Path) -> None:

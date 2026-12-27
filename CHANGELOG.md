@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   such as rollout, approval or monitoring, to an existing record.
 - `roadmap-check audit` reports `later-slice-in-closing-record` (error) and `later-slice-unsettled`
   (warning), so a closed spec cannot lose what an earlier slice left behind.
+- Optional roadmap follow-ups. A `follow-ups.md` in the roadmap folder can hold work that remains after
+  merge, each entry with an owner and a review date. `roadmap-check check` validates the entries and warns
+  about overdue ones, `audit` checks that `tracked in fu-NNN` names a real entry, and `--as-of`
+  (`-AsOf`) sets the date to compare with. Teams that use a tracker do not need the file.
 
 ### Changed
 
@@ -40,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   audit. Move the leftover to another spec, mark it `done`, or drop it with a reason.
 - When several repositories share a roadmap, upgrade all of them before using the new dispositions. An
   older audit reports them as `disposition-incomplete`.
+- An existing `follow-ups.md` in a roadmap folder is left alone unless it has a `## fu-NNN` heading.
 
 ## [9.11.0] - 2026-12-15
 

@@ -122,6 +122,7 @@ By default the roadmap lives in your repository, under `.devspark.work/roadmap/`
     ps-003-export-pdf.md
     complete/
       ps-001-export-tasks.md      resolved items (complete or dropped), staged until release
+  follow-ups.md                   optional; work that remains after the development merges
 ```
 
 The command finds the roadmap in this order:
@@ -159,6 +160,7 @@ One request can combine several of these.
 | Record a decision | `record that we will support CSV before PDF` | Adds an approved decision, with its basis, to Decisions or to the PS it shapes |
 | Resolve an item | `mark ps-002 complete` or `drop ps-003` | Sets the status after you confirm, then stages the file under `specs/complete/` |
 | Close from delivery | `which specs should be closed?` | Runs `roadmap-check audit` over your work records and reports specs whose final work merged but whose status is still open |
+| Manage follow-ups | `which follow-ups are overdue?` or `add a follow-up to enable export in January` | Lists overdue entries first, and writes a new or changed entry after you agree |
 | Check structure | `check` | Runs the structural check and reports findings |
 
 ## Writing a Prospective Spec
@@ -272,7 +274,7 @@ Specify never edits the roadmap. Recording progress is the roadmap's job: a late
 | `done` | This branch finished it |
 | `later slice` | A later PR of this same PS will do it. Only with `closes_ps: no` |
 | `moved to ps-NNN` | It is development that belongs to another existing PS |
-| `tracked in <reference>` | It is not development: rollout, approval or monitoring, recorded somewhere such as a work item or URL |
+| `tracked in <reference>` | It is not development: rollout, approval or monitoring, recorded somewhere such as a work item, a URL or a [follow-up](#follow-ups) (`tracked in fu-001`) |
 | `dropped: <reason>` | You decided not to do it |
 
 When a later branch finishes something an earlier one left as `later slice`, list it again with its new disposition. `/devspark-pr-review` blocks a PR whose disposition is missing or incomplete, or that finishes the PS without naming the spec closeout (finding `PRD7`).
@@ -310,6 +312,29 @@ It reports a closing work record whose PS is still open (`ps-closable`), a `Comp
 - **`ps-idle`** (a warning): the PS is active, but every record that names it is `Complete` and none closes it. The message lists what is still to do. Start the next slice, or close the PS. If another repository delivers it, add that repository with `--work-root` first.
 
 The audit reads only and never changes a status; closing a PS is still the confirmed `mark ps-NNN complete`.
+
+## Follow-ups
+
+Some work remains after the code merges: switching a feature on, getting an approval, checking a dashboard in a month. It does not keep a PS open, but it should not be forgotten either. If your team has a tracker, record it there and write `tracked in <reference>` in the work record. If not, keep it in an optional `follow-ups.md` in the roadmap folder:
+
+````markdown
+## fu-001: Enable CSV export in production
+
+```yaml
+status: open            # open | blocked | done | dropped
+owner: platform team    # a role or team
+review_by: 2027-01-31   # needed while open or blocked
+specs: [ps-001]         # optional; the specs it relates to
+```
+
+Turn on the export setting after the January release, then export one sample project.
+````
+
+A `done` entry needs `evidence`, and a `blocked` or `dropped` one needs a `reason`. Ids are permanent, so leave resolved entries in the file. Do not put personal, patient or secret data in it.
+
+The structural check warns when an open or blocked follow-up has passed its `review_by` date. Follow-ups never block a release, and the file is never archived. The check ignores a `follow-ups.md` that has no `## fu-NNN` heading, so an existing file with that name is left alone.
+
+To use a follow-up as the durable record for a post-deploy item at closeout, `follow-ups.md` must be tracked by Git. It is not if your repository ignores `.devspark.work/`.
 
 ## Resolving and archiving
 
@@ -386,7 +411,7 @@ pwsh .devspark/scripts/powershell/roadmap-check.ps1 check
 pwsh .devspark/scripts/powershell/roadmap-check.ps1 repair -Apply
 ```
 
-The PowerShell scripts need PowerShell 7 (`pwsh`), and both versions need Python. Add `--root <path>` (`-Root <path>`) for a roadmap elsewhere, and `--json` (`-Json`) for machine-readable output. The exit code is `0` when there are no errors, `1` when there is at least one error, and `2` for a usage error. Warnings never fail the check.
+The PowerShell scripts need PowerShell 7 (`pwsh`), and both versions need Python. Add `--root <path>` (`-Root <path>`) for a roadmap elsewhere, and `--json` (`-Json`) for machine-readable output. `--as-of YYYY-MM-DD` (`-AsOf`) compares follow-up review dates with that date instead of today. The exit code is `0` when there are no errors, `1` when there is at least one error, and `2` for a usage error. Warnings never fail the check.
 
 `locate` accepts an id or a file path. A path must name a file in the selected roadmap: if it does not, the command reports it as not found instead of returning another item with the same id. For a file in a different roadmap, add that roadmap's `--root`.
 
@@ -426,6 +451,9 @@ And the repair plan for it:
 | `unresolved-delivery-ref` | warning | A recorded commit hash is not in the repository you ran the check from. Expected when a shared roadmap's work landed in another repository. |
 | `depends-on-dropped` | warning | A prerequisite was dropped; rethink the dependency. |
 | `unknown-dependency-status` | warning | A prerequisite was archived without a recorded status; confirm it from evidence and record it in Delivered. |
+| `follow-up-malformed`, `follow-up-missing-field`, `follow-up-invalid-status`, `follow-up-duplicate-id` | error | Fix the named entry in `follow-ups.md`. See [Follow-ups](#follow-ups) for the fields. |
+| `follow-up-unknown-ps` | error | A follow-up names a PS that is not in the roadmap or its archive records. |
+| `follow-up-overdue` | warning | The review date has passed. Record the outcome, or agree a new date. |
 | `unsupported-field` | warning | The metadata has a key the roadmap does not use. |
 
 Repair only moves resolved items and fixes the links those moves break. It never changes a status, rewrites a decision, reprioritizes, touches application files, or writes outside the roadmap root. The agent always shows the plan and runs `--apply` only after you agree. Everything else is fixed by hand, with you, or left reported.

@@ -37,11 +37,14 @@ default that applies otherwise.
 - Slice A of `spec.md` (audit gaps) is implemented: `leftover-moved-to-itself` and `ps-idle`, with tests,
   the `/devspark-roadmap` prompt, the roadmap guide, Knowledge and an Unreleased changelog entry.
 - Slice B (one closing rule, `later slice`, `tracked in`) is implemented in the audit, the prompts, the
-  template, the guide and the changelog. `tracked in fu-NNN` is accepted as plain text until slice C
-  checks that the entry exists.
-- Slice C (follow-ups) is not started.
+  template, the guide and the changelog.
+- Slice C (follow-ups) is implemented: parsing, findings, payload keys, `--as-of`/`-AsOf`, link upkeep on
+  repair and release, `tracked in fu-NNN` validation, the `/devspark-roadmap` requests, the template, the
+  closeout contract, the guide, Knowledge and the changelog. The Bash wrapper needed no change because it
+  passes every argument through; the PowerShell one declares its parameters.
 - Still owed before the PR: a live agent run of the changed prompts (golden and end-to-end evidence).
 
 ## Next useful action
 
-Run the changed prompts with a live agent, or start slice C.
+Run the changed prompts with a live agent. Before the release that archives this folder, move
+`spec-roadmap-evidence.md` to its own branch.

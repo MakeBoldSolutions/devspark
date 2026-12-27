@@ -16,7 +16,8 @@ Commands:
                  whose scanned records are all Complete although none closes it.
 
 A Prospective Spec closes when its development work merges. Deployment, activation, approval and
-monitoring never keep it open.
+monitoring never keep it open. An optional follow-ups.md in the roadmap root can hold that work as
+`## fu-NNN: <title>` entries, each with an owner and a review date; `check` reports the overdue ones.
 
 The roadmap root is --root, else `roadmap.root` in .devspark.work/devspark.json, else
 .devspark.work/roadmap/. A missing roadmap is a normal state, never an error. Nothing here reads
@@ -32,6 +33,7 @@ import os
 import re
 import subprocess
 import sys
+from datetime import date, datetime
 from pathlib import Path
 
 import yaml
@@ -60,6 +62,15 @@ LEFTOVER_MOVED = re.compile(r"^moved to (ps-\d{2,})\b", re.I)
 LEFTOVER_DROPPED = re.compile(r"^dropped:\s*\S", re.I)
 LEFTOVER_LATER = re.compile(r"^later slice\b", re.I)
 LEFTOVER_TRACKED = re.compile(r"^tracked in\s+\S", re.I)
+# Follow-up ids are lowercase only: `FU-123` can be a real id in another tracker.
+LEFTOVER_FOLLOW_UP = re.compile(r"^(?i:tracked in)\s+(fu-\d+)\b")
+FOLLOW_UPS = "follow-ups.md"
+FOLLOW_UP_STATUSES = ("open", "blocked", "done", "dropped")
+FOLLOW_UP_FIELDS = {"status", "owner", "review_by", "specs", "evidence", "reason"}
+FOLLOW_UP_HEADING = re.compile(r"^##[ \t]+(fu-\d{3,})\b[ \t]*[:\u2013\u2014-]?[ \t]*(.*?)[ \t#]*$")
+FOLLOW_UP_LOOKALIKE = re.compile(r"^#{1,6}[ \t]+(fu-\d+)\b", re.I)
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*([^`]*)$")
+ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TIMEOUT = 30
 # Repository areas a roadmap root may never sit in: durable truth, history, framework-managed files,
 # delivery records, and work areas that every release sweeps.
@@ -232,10 +243,54 @@ def planning_repository(repo: Path, root: Path) -> Path:
     return candidate if inside(root, candidate) else repo
 
 
+def iso_date(value: object) -> date | None:
+    """A YYYY-MM-DD date from YAML (already a date) or text; None for anything else."""
+    if isinstance(value, date) and not isinstance(value, datetime):
+        return value
+    if isinstance(value, str) and ISO_DATE.match(value):
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            return None
+    return None
+
+
+def outside_fences(text: str) -> list[tuple[int, str]]:
+    """(line index, line) for each line that is neither a code fence nor inside one."""
+    found, fence = [], ""
+    for index, line in enumerate(text.splitlines()):
+        match = FENCE.match(line)
+        if fence:
+            if match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence) and not match.group(2).strip():
+                fence = ""
+        elif match:
+            fence = match.group(1)
+        else:
+            found.append((index, line))
+    return found
+
+
+def yaml_block(lines: list[str]) -> str | None:
+    """The first closed ```yaml block in an entry, or None."""
+    start, fence = -1, ""
+    for index, line in enumerate(lines):
+        match = FENCE.match(line)
+        if not match:
+            continue
+        if not fence:
+            fence = match.group(1)
+            start = index + 1 if match.group(2).strip().lower() in ("yaml", "yml") else -1
+        elif match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence) and not match.group(2).strip():
+            if start >= 0:
+                return "\n".join(lines[start:index])
+            fence = ""
+    return None
+
+
 class Roadmap:
     """One read of the roadmap root; every command works from this snapshot."""
 
-    def __init__(self, repo: Path, root: Path, source: str) -> None:
+    def __init__(self, repo: Path, root: Path, source: str, as_of: date | None = None) -> None:
         self.repo = repo
         self.root = root
         self.source = source
@@ -247,7 +302,12 @@ class Roadmap:
         self.findings: list[dict[str, object]] = []
         self.archived: dict[str, str] = {}
         self.delivered: dict[str, set[str]] = {}  # id -> archived file names in live Delivered records
-        self.present = self.overview.is_file() or self.vision.is_file() or self.specs.is_dir()
+        self.as_of = as_of or date.today()
+        self.follow_ups: list[dict[str, object]] = []
+        self.follow_ups_file = root / FOLLOW_UPS
+        self.follow_ups_text = self.read_follow_ups()  # None while the roadmap does not use follow-ups
+        self.follow_ups_readable = True
+        self.present = self.overview.is_file() or self.vision.is_file() or self.specs.is_dir() or self.follow_ups_text is not None
         if self.present:
             self.load()
             self.check()
@@ -261,8 +321,21 @@ class Roadmap:
         """A roadmap file the tools may read and write: a regular file that resolves inside the root."""
         return not path.is_symlink() and inside(path, self.root)
 
+    def read_follow_ups(self) -> str | None:
+        """The follow-ups text, or None when the file is absent, unsafe, or has no follow-up entry.
+
+        A file that only shares the name is not DevSpark's: it is never reported, link-checked or rewritten.
+        """
+        path = self.follow_ups_file
+        if FOLLOW_UPS in (self.overview.name.lower(), self.vision.name.lower()) or not path.is_file() or not self.safe(path):
+            return None
+        text = path.read_bytes().decode("utf-8", errors="replace")
+        return text if any(FOLLOW_UP_HEADING.match(line) for _, line in outside_fences(text)) else None
+
     def documents(self) -> list[Path]:
         found = [path for path in (self.overview, self.vision) if path.is_file() and self.safe(path)]
+        if self.follow_ups_text is not None and self.follow_ups_readable:
+            found.append(self.follow_ups_file)
         return found + [item["_path"] for item in self.items] + list(self.supporting)  # type: ignore[misc]
 
     def filename_id(self, filename: str) -> str:
@@ -287,6 +360,8 @@ class Roadmap:
             item = self.parse(path)
             if item is not None:
                 self.items.append(item)
+        if self.follow_ups_file.is_symlink() and self.follow_ups_file not in (self.overview, self.vision):
+            self.finding("unsafe-path", "error", self.follow_ups_file, "is a symbolic link or resolves outside the roadmap root; it is never read or written")
         self.items.sort(key=lambda item: (item["order"] if isinstance(item["order"], int) else 10**9, str(item["id"])))
 
     def parse(self, path: Path) -> dict[str, object] | None:
@@ -345,7 +420,102 @@ class Roadmap:
             "_path": path,
         }
 
+    def load_follow_ups(self) -> None:
+        """Parse each `## fu-NNN: <title>` entry and its YAML block, reporting whatever is not usable."""
+        text, path = self.follow_ups_text, self.follow_ups_file
+        if text is None:
+            return
+        try:
+            read_text(path)
+        except UnicodeDecodeError:
+            self.follow_ups_readable = False
+            self.finding("follow-up-malformed", "error", path, "the file with the fu-NNN entries is not valid UTF-8")
+        lines = text.splitlines()
+        headings = [(index, line) for index, line in outside_fences(text) if re.match(r"^#{1,6}[ \t]", line)]
+        for position, (index, line) in enumerate(headings):
+            heading, lookalike = FOLLOW_UP_HEADING.match(line), FOLLOW_UP_LOOKALIKE.match(line)
+            if heading:
+                end = next((i for i, other in headings[position + 1 :] if re.match(r"^#{1,2}[ \t]", other)), len(lines))
+                self.follow_ups.append(self.parse_follow_up(heading.group(1), heading.group(2), lines[index + 1 : end]))
+            elif lookalike:
+                self.finding("follow-up-malformed", "error", path, f"{lookalike.group(1)} on line {index + 1} must be a level-two heading with a lowercase id of three or more digits, like '## fu-001: Title'")
+        identities = [str(entry["id"]) for entry in self.follow_ups]
+        for identity in sorted({i for i in identities if identities.count(i) > 1}):
+            self.finding("follow-up-duplicate-id", "error", path, f"{identity} is used by more than one entry")
+
+    def parse_follow_up(self, identity: str, title: str, lines: list[str]) -> dict[str, object]:
+        path = self.follow_ups_file
+        entry: dict[str, object] = {"id": identity, "title": title, "status": "", "owner": "", "review_by": "", "specs": [], "evidence": [], "reason": ""}
+
+        def malformed(message: str) -> None:
+            self.finding("follow-up-malformed", "error", path, f"{identity} {message}")
+
+        block = yaml_block(lines)
+        if block is None:
+            malformed("needs a closed yaml block under its heading")
+            return entry
+        try:
+            meta = yaml.safe_load(block)
+        except (yaml.YAMLError, ValueError) as error:  # an impossible date is a ValueError
+            malformed(f"has invalid YAML: {str(error).splitlines()[0]}")
+            return entry
+        if not isinstance(meta, dict):
+            malformed("needs `field: value` lines in its yaml block")
+            return entry
+        for key in sorted(set(map(str, meta)) - FOLLOW_UP_FIELDS):
+            self.finding("unsupported-field", "warning", path, f"{identity} has unsupported field '{key}'")
+        wrong: set[str] = set()
+        for key in ("status", "owner", "reason"):
+            value = meta.get(key)
+            if value is not None and not isinstance(value, str):
+                malformed(f"{key} must be text")
+                wrong.add(key)
+            else:
+                entry[key] = (value or "").strip()
+        for key in ("specs", "evidence"):
+            values = as_list(meta.get(key))
+            if values is None:
+                malformed(f"{key} must be a list")
+                wrong.add(key)
+            else:
+                entry[key] = [value.strip() for value in values if value.strip()]
+        entry["specs"] = [canonical_id(value, self.legacy_ids) for value in entry["specs"]]  # type: ignore[union-attr]
+        for spec in [value for value in entry["specs"] if not ID.match(value)]:  # type: ignore[union-attr]
+            malformed(f"specs entry '{spec}' must look like ps-NNN")
+        if meta.get("review_by") not in (None, ""):
+            reviewed = iso_date(meta["review_by"])
+            if reviewed is None:
+                malformed("review_by must be a date written YYYY-MM-DD")
+                wrong.add("review_by")
+            else:
+                entry["review_by"] = reviewed.isoformat()
+        status = str(entry["status"]).lower()
+        entry["status"] = status
+        if status and status not in FOLLOW_UP_STATUSES:
+            self.finding("follow-up-invalid-status", "error", path, f"{identity} status '{status}' is not one of {', '.join(FOLLOW_UP_STATUSES)}")
+        required = {
+            "open": ("review_by",),
+            "blocked": ("review_by", "reason"),
+            "done": ("evidence",),
+            "dropped": ("reason",),
+        }.get(status, ())
+        missing = [key for key in ("status", "owner", *required) if key not in wrong and not entry[key]]
+        if missing:
+            self.finding("follow-up-missing-field", "error", path, f"{identity} needs {', '.join(missing)}")
+        return entry
+
+    def check_follow_ups(self, known: set[str]) -> None:
+        for entry in self.follow_ups:
+            identity, specs = entry["id"], entry["specs"]
+            for spec in specs:  # type: ignore[union-attr]
+                if ID.match(spec) and spec not in known:
+                    self.finding("follow-up-unknown-ps", "error", self.follow_ups_file, f"{identity} names {spec}, which is not in this roadmap")
+            if entry["status"] in ("open", "blocked") and entry["review_by"] and str(entry["review_by"]) < self.as_of.isoformat():
+                about = f", specs: {', '.join(specs)}" if specs else ""  # type: ignore[arg-type]
+                self.finding("follow-up-overdue", "warning", self.follow_ups_file, f"{identity} '{entry['title']}' was due for review on {entry['review_by']} (owner: {entry['owner'] or 'none'}{about})")
+
     def check(self) -> None:
+        self.load_follow_ups()
         self.archived = self.archived_ids()
         by_id: dict[str, list[dict[str, object]]] = {}
         for item in self.items:
@@ -390,6 +560,7 @@ class Roadmap:
                 self.finding("misplaced-item", "error", path, f"a {item['status']} item belongs in {where}", repairable=True)
             self.check_tracking(item, path)
         self.check_cycles(by_id)
+        self.check_follow_ups(set(by_id) | set(self.archived))
         self.check_links()
 
     def check_tracking(self, item: dict[str, object], path: Path) -> None:
@@ -522,6 +693,12 @@ class Roadmap:
         width = max([3, *(len(number) for number in found)])
         return f"ps-{(max(int(number) for number in found) + 1 if found else 1):0{width}d}"
 
+    def next_follow_up_id(self) -> str:
+        """One past the highest id written anywhere in the file, so an id a person removed is not reused."""
+        found = re.findall(r"\bfu-(\d{3,})\b", self.follow_ups_text or "")
+        width = max([3, *(len(number) for number in found)])
+        return f"fu-{max([0, *map(int, found)]) + 1:0{width}d}"
+
     def audit(self, patterns: list[str]) -> list[dict[str, str]]:
         """Compare spec status with the work records that deliver it. Reads only; never changes a status."""
         found: list[dict[str, str]] = []
@@ -584,7 +761,9 @@ class Roadmap:
                 leftover, disposition = row[0], row[-1]
                 if leftover.lower() in ("none", "none.", "-", "n/a"):
                     continue
-                moved = LEFTOVER_MOVED.match(disposition)
+                moved, handed = LEFTOVER_MOVED.match(disposition), LEFTOVER_FOLLOW_UP.match(disposition)
+                if handed and handed.group(1) not in {entry["id"] for entry in self.follow_ups}:
+                    report("leftover-target-missing", "error", where, f"leftover '{leftover}' is tracked in {handed.group(1)}, which is not in {display(self.follow_ups_file, self.root)}")
                 if moved:
                     target = canonical_id(moved.group(1).lower(), self.legacy_ids)
                     if not status_of(target):
@@ -643,6 +822,10 @@ class Roadmap:
             "ROADMAP_FILE": display(self.overview, self.root),
             "VISION_FILE": display(self.vision, self.root),
             "VISION_PRESENT": self.vision.is_file() and self.safe(self.vision),
+            "FOLLOW_UPS_FILE": display(self.follow_ups_file, self.root),
+            "FOLLOW_UPS_PRESENT": self.follow_ups_text is not None,
+            "FOLLOW_UPS": self.follow_ups,
+            "NEXT_FOLLOW_UP_ID": self.next_follow_up_id(),
             "PRESERVE_PATHS": self.preserve_paths,
             "ROOT_SOURCE": self.source,
             "EXTERNAL": not inside(self.root, self.repo),
@@ -826,13 +1009,17 @@ def main() -> int:
     parser.add_argument("--repo-root", default="")
     parser.add_argument("--work-root", action="append", default=[], help="audit: directory of <branch>/work.md records or a glob; repeatable (default: .devspark.work/specs)")
     parser.add_argument("--apply", action="store_true", help="repair: perform the planned mechanical repairs")
+    parser.add_argument("--as-of", default=None, help="date to compare follow-up review dates with, YYYY-MM-DD (default: today)")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
     try:
+        as_of = iso_date(args.as_of)
+        if args.as_of is not None and as_of is None:
+            raise UsageError(f"--as-of {args.as_of!r} must be a date written YYYY-MM-DD")
         repo = repository_root(args.repo_root)
         root, source = resolve_root(repo, args.root)
-        roadmap = Roadmap(repo, root, source)
+        roadmap = Roadmap(repo, root, source, as_of)
         payload = roadmap.payload(args.command)
         code = 0 if payload["OK"] else 1
         if args.command == "locate":
@@ -861,6 +1048,7 @@ def main() -> int:
                 entry for entry in payload["SUPPORTING"] if entry["id"] == identity  # type: ignore[union-attr]
             ]
             payload["REQUESTED_SUPPORTING"] = requested_supporting
+            payload["FOLLOW_UPS"] = [entry for entry in payload["FOLLOW_UPS"] if identity in entry["specs"]]  # type: ignore[union-attr]
             payload["DEPENDENCIES"] = {
                 d: status.get(d, roadmap.archived.get(d, "missing")) for d in (item or {}).get("depends_on", [])
             }
@@ -883,7 +1071,7 @@ def main() -> int:
             payload["APPLIED"] = False
             if args.apply and planned:
                 apply_repairs(root, moves, rewrites)
-                after = Roadmap(repo, root, source).payload("repair")
+                after = Roadmap(repo, root, source, as_of).payload("repair")
                 payload.update({k: after[k] for k in ("ITEMS", "FINDINGS", "UNBLOCKED", "NEXT_ID", "OK")})
                 payload["APPLIED"] = True
             code = 0 if payload["OK"] else 1
@@ -909,6 +1097,9 @@ def print_report(payload: dict[str, object]) -> None:
     auditing = payload["COMMAND"] == "audit"
     for item in [] if auditing else payload["ITEMS"]:  # type: ignore[union-attr]
         print(f"  {item['id'] or '?'} [{item['status'] or '?'}] {item['title']}")
+    for entry in [] if auditing else payload["FOLLOW_UPS"]:  # type: ignore[union-attr]
+        if entry["status"] not in ("done", "dropped"):
+            print(f"  {entry['id']} [{entry['status'] or '?'}] {entry['title']} (review by {entry['review_by'] or '?'}, owner: {entry['owner'] or '?'})")
     for finding in [] if auditing else payload["FINDINGS"]:  # type: ignore[union-attr]
         print(f"  {finding['severity'].upper()} {finding['code']}: {finding['path']} - {finding['message']}")
     for finding in payload.get("AUDIT", []):  # type: ignore[union-attr]

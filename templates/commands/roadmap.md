@@ -28,6 +28,7 @@ for example:
 /devspark-roadmap what is ready to start?
 /devspark-roadmap review progress against what we delivered
 /devspark-roadmap mark ps-002 complete
+/devspark-roadmap which follow-ups are overdue?
 /devspark-roadmap check
 /devspark-roadmap --root ../planning/roadmap review progress
 ```
@@ -52,6 +53,11 @@ It keeps two artifacts with distinct responsibilities, and the template defines 
 - **Roadmap** (`ROADMAP_FILE`, normally `roadmap.md`, with its Prospective Specs): delivery strategy.
   Given what exists today, the most effective path to the Vision. It links the Vision rather than
   repeating it, and delivery specifications own execution detail.
+
+A roadmap may also keep **follow-ups** (`FOLLOW_UPS_FILE`, `follow-ups.md`): work that remains after the
+development merges, such as switching a feature on, an approval or a monitoring check. It is optional.
+When `FOLLOW_UPS_PRESENT` is `false`, mention follow-ups only when the developer asks for one or has
+such work with nowhere to record it.
 
 The structure, Prospective Spec (PS) shape, and status vocabulary are in
 `/.devspark/templates/roadmap-template.md` (installed) or `templates/roadmap-template.md` (source).
@@ -307,12 +313,27 @@ stage it under `specs/complete/`, unless the layout preserves paths. Staged item
 repoints this roadmap's links at the archived copies, so never edit them by hand. An external roadmap
 is archived only from its own planning repository.
 
+**Manage follow-ups.** List them from `FOLLOW_UPS`, overdue ones first (`follow-up-overdue`), with the
+owner and review date. To add, update or resolve one, show the entry and write it only after the
+developer agrees, in the template's shape.
+
+- Offer `tracked in <reference>` first when the team already uses a tracker, and create `follow-ups.md` only
+  when the developer prefers it. Never create a work item. If `follow-ups.md` already exists but holds
+  something else, say so and let the developer choose; do not add entries to it unasked.
+- Use `NEXT_FOLLOW_UP_ID`. Ids are permanent, so a resolved entry stays in the file.
+- Development work is never a follow-up; it belongs in a PS. A follow-up names its PSs in `specs`; a PS does
+  not list its follow-ups.
+- Keep an entry to a few lines. `owner` is a role or team. Never record personal, patient or secret data.
+- Set `done` only with `evidence` the developer gave you or you can cite. Never state an approval,
+  deployment or check that the evidence does not show. `blocked` and `dropped` need a `reason`.
+- When an entry is overdue, ask for its outcome or a new review date. Never move the date on your own.
+
 ## Structural Check
 
 The script's `FINDINGS` are deterministic: duplicate ids, id and file-name mismatches, unsupported or
 malformed metadata, invalid status, missing dependencies, dependency cycles, broken local links,
-misplaced items, and obvious tracking disagreements such as a complete item without a delivery
-reference. Report errors and warnings plainly. Run the check again after any roadmap edit.
+misplaced items, malformed or overdue follow-ups, and obvious tracking disagreements such as a complete
+item without a delivery reference. Report errors and warnings plainly. Run the check again after any roadmap edit.
 
 Mechanical findings marked `repairable` (item placement, and links broken by a move) can be fixed with
 `roadmap-check repair` using the same resolved script as the check (team override if present), adding

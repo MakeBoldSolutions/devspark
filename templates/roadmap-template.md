@@ -29,6 +29,7 @@ specs/
   ps-001-<slug>.md
   complete/
     ps-002-<slug>.md      resolved (complete or dropped) items, staged until release
+follow-ups.md             optional; work that remains after the development merges
 ```
 
 `ps-NNN` identifiers are permanent and never reused. `scripts/roadmap-check.py check` reports the next
@@ -229,6 +230,40 @@ Keep a PS short. It is not an implementation specification: no task lists, file-
 inventories, line-level instructions, or repeated status audits. Once delivery starts, the delivery
 branch and its code, tests, and Knowledge own the detail. Keep only the current assessment in the PS;
 Git keeps its history.
+
+## Follow-ups (`follow-ups.md`)
+
+Optional. Work that is not development, such as switching a feature on, an approval or a monitoring check,
+can outlive the PS that led to it. If the team has a tracker, record it there. Otherwise keep it in one
+`follow-ups.md` in the roadmap root:
+
+````markdown
+# Follow-ups
+
+## fu-001: Enable CSV export in production
+
+```yaml
+status: open
+owner: platform team
+review_by: 2027-01-31
+specs: [ps-004]
+```
+
+Turn on the export setting after the January release, then export one sample project.
+````
+
+| Field       | Required                  | Value                                                       |
+| ----------- | ------------------------- | ----------------------------------------------------------- |
+| `status`    | Always                    | `open`, `blocked`, `done` or `dropped`                      |
+| `owner`     | Always                    | A role or team                                              |
+| `review_by` | When `open` or `blocked`  | The date to look at it again, as `YYYY-MM-DD`               |
+| `specs`     | No                        | The PS ids it relates to, in any status, including archived |
+| `evidence`  | When `done`               | One or more links or references                             |
+| `reason`    | When `blocked` or `dropped` | Plain text                                                |
+
+`fu-NNN` ids are permanent: keep resolved entries, and take the next id from the check. Name a follow-up in a
+work record's leftovers as `tracked in fu-NNN`. An overdue follow-up is a warning; follow-ups never block a
+release or reopen a PS. Keep personal, patient and secret data out of the file.
 
 ## Status
 
