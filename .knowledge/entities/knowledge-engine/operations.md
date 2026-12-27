@@ -8,7 +8,7 @@ source_of_truth:
   - tests/test_knowledge_index_determinism_contract.py
   - tests/test_knowledge_integrity_contract.py
   - tests/test_knowledge_drift_performance.py
-last_verified: 2026-11-12
+last_verified: 2026-12-27
 aliases:
   - knowledge build check
   - regenerate knowledge index
@@ -49,7 +49,8 @@ questionable:
 | --- | --- |
 | Invalid frontmatter, prohibited key, unknown role | Build fails |
 | Declared form contradicting the artifact's location | Build fails |
-| Missing claimed source path | Build fails |
+| Missing claimed source path on an entity layer | Build fails |
+| Mapped path in any other document that matches nothing | Reported as an advisory integrity finding |
 | Entity relation to an unknown entity | Build fails |
 | Governance reciprocity broken | Build fails |
 | Claimed evidence newer than an optional `last_verified` | Reported as an advisory staleness finding |

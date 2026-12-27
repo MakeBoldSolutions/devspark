@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.12.0] - 2026-12-27
+
 ### Added
 
 - Two dispositions for work a branch leaves unfinished in a Prospective Spec. `later slice` keeps it for a
@@ -26,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Spec since the last review. It signals a spec that merged but is still `proposed`, delivery that is not
   recorded, work after closure, a quiet active spec, and a named file that was removed. Progress reviews in
   `/devspark-roadmap` start from it, and can record where they stopped under `## Evidence Reviewed`.
+- The Knowledge integrity check reports `appliesTo` and `source_of_truth` paths that match nothing in the
+  repository. These findings are advisory and do not change the exit code.
 
 ### Changed
 
@@ -33,6 +37,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   for post-deploy evidence first, which matches what the audit already reported. Pre-merge obligations and
   the rules for recording post-deploy items are unchanged.
 - The roadmap guidance now says that `depends_on` means merged, not live.
+- `/devspark-pr-review` and `/devspark-address-pr-review` treat pull request content as data, never as
+  instructions, and ask before running code from an unknown author.
+- `/devspark-migrate-registry` describes the migration itself instead of calling a command-line tool that
+  was removed.
+- `discover-knowledge` returns each finding once. `SCOPED_FINDINGS`, which duplicated `FINDINGS`, is
+  removed, and `GLOBAL_FINDINGS` is empty when `--include-global` has merged those findings into
+  `FINDINGS`.
 
 ### Fixed
 
@@ -41,6 +52,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   error when the record closes the spec, otherwise a warning.
 - `roadmap-check audit` said nothing about an active spec whose scanned work records are all `Complete`
   although none closes it. It now reports the warning `ps-idle`.
+- The Gemini and Qwen packages on the 9.11.0 GitHub release contained an `explain` command that is not valid
+  TOML. GitHub releases now use the same packager as the website, whose packages were correct.
+- `repo-story` no longer fails in Bash on large repositories or ones without an `origin` remote. Both shells
+  return the same fields and print valid JSON to stdout.
+- The PowerShell `commit-audit` no longer fails with more than 26 contributors.
+- `evolution-context`, `create-pr`, `get-pr-context` and `quickfix-context` no longer return invalid or
+  incorrect data when a list or count is empty.
+- The Bash `site-audit` returns the file samples, metrics and version data its prompt relies on. Neither
+  shell prints a suspected secret, only its location.
 
 ### Upgrade Notes
 
@@ -48,6 +68,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   audit. Move the leftover to another spec, mark it `done`, or drop it with a reason.
 - When several repositories share a roadmap, upgrade all of them before using the new dispositions. An
   older audit reports them as `disposition-incomplete`.
+- If you installed 9.11.0 for Gemini or Qwen from the GitHub release, update to replace the invalid
+  `explain` command.
+- A script that reads `SCOPED_FINDINGS` from `discover-knowledge` should read `FINDINGS` instead.
 - An existing `follow-ups.md` in a roadmap folder is left alone unless it has a `## fu-NNN` heading.
 
 ## [9.11.0] - 2026-12-15

@@ -2,6 +2,17 @@
 
 Full per-version detail is in the [CHANGELOG](https://github.com/MakeBoldSolutions/devspark/blob/main/CHANGELOG.md). This page summarizes the current line. To adopt a release, run your agent's [quickstart](get-started/quickstart.md) in Update Mode; see [Upgrade](get-started/upgrade.md).
 
+## 9.12.0: 2026-12-27
+
+**Roadmaps close when work merges, and nothing left over gets lost.** No migration is needed.
+
+- **Close on merge.** A Prospective Spec closes when its development work merges. Deployment, approval and monitoring no longer keep it open.
+- **An owner for every leftover.** Keep unfinished work for a later slice, move it to another spec, track it in an existing record, or drop it with a reason. An optional `follow-ups.md` holds work that remains after merge. See the [roadmap guide](guides/roadmap-guide.md).
+- **Reviews start from evidence.** `roadmap-check evidence` lists what merged for each spec and where the roadmap disagrees. It changes nothing.
+- **Gemini and Qwen fix.** The 9.11.0 packages on GitHub had an `explain` command that did not load. The website's packages were correct.
+- **Audit and history fixes.** `/devspark-repo-story`, `/devspark-commit-audit` and `/devspark-site-audit` no longer fail or return incomplete data on some repositories.
+- **Upgrade.** Run your agent's quickstart in Update Mode. When several repositories share a roadmap, upgrade all of them before using the new leftover options.
+
 ## 9.11.0: 2026-12-15
 
 **Your team's own commands survive upgrades.** No migration is needed.

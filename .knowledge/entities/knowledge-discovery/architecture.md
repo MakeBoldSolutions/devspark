@@ -6,7 +6,7 @@ layer: architecture
 source_of_truth:
   - scripts/discover-knowledge.py
   - tests/test_discover_knowledge_contract.py
-last_verified: 2026-11-12
+last_verified: 2026-12-27
 aliases:
   - discover knowledge
   - knowledge gaps
