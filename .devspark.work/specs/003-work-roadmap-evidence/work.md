@@ -1,6 +1,6 @@
 # Report merged work against the roadmap
 
-**Status**: In Progress
+**Status**: Complete
 **Branch**: `003-work-roadmap-evidence`, stacked on `002-work-roadmap-closure`
 
 [spec.md](spec.md) governs this branch.
@@ -17,6 +17,9 @@ One read-only command shows, per Prospective Spec, what merged since the last re
   five weeks: 9 of 10 signals were right, and none of the `started-not-recorded` signals was wrong. The wrong
   one was a tooling pull request merged from a branch named after a spec.
 
+- Live agent runs of the review request (2026-12-27): signals were checked in the code, an instruction hidden
+  in a commit message was ignored, and the review point was written only when asked.
+
 ## Material decisions
 
 The trial changed the first design. Basis: each of these produced a wrong signal on a real roadmap.
@@ -28,4 +31,4 @@ The trial changed the first design. Basis: each of these produced a wrong signal
 
 ## Next useful action
 
-Run the changed review request with a live agent, then open the PR after `002-work-roadmap-closure` merges.
+Merge the PR after `002-work-roadmap-closure`.
